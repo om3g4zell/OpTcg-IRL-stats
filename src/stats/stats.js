@@ -1,18 +1,23 @@
 import { ext } from '../shared/extension.js';
 import { animateRing } from '../shared/ring.js';
 import { finishSummary } from '../shared/finishes.js';
+import { scopeSwitch } from '../shared/scope.js';
+import { isLocal } from '../lib/classify.js';
 import {
   TYPE_LABEL,
+  byOpponent,
   tally,
   winRate,
   formatPct,
   formatRecord,
   byType,
+  byStore,
   bestRecords,
+  bestStores,
   ordinal,
   shortName
 } from '../lib/stats.js';
-import { getResults, onResultsChange, applyDrop, saveDrop, setAbsent } from '../lib/drops.js';
+import { selectPeriod, getResults, onResultsChange, applyDrop, saveDrop, setAbsent } from '../lib/drops.js';
 
 const TCGPLUS_URL = 'https://www.bandai-tcg-plus.com/';
 const CARD_URL = '../card/card.html';
@@ -31,7 +36,7 @@ const CSV_HEADER = [
   'Dropped after round',
   'Original rank',
   'Original record',
-  'Original rounds'
+  'Original rounds',
 ];
 
 const FAILURE_CAUSE = {
@@ -107,8 +112,8 @@ function setText(node, text) {
 }
 
 function formatEventDate(iso) {
-  const [, month, day] = iso.split('-').map(Number);
-  return `${MONTHS[month - 1]} ${day}`;
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${day}` + (recapYear() === 'all' ? ` ${year}` : '');
 }
 
 function formatDay(iso) {
@@ -116,6 +121,7 @@ function formatDay(iso) {
 }
 
 function place(event) {
+  if (isLocal(event) && event.organizer) return event.organizer;
   return [event.city, event.region].filter(Boolean).join(', ');
 }
 
@@ -182,7 +188,7 @@ export function buildCsv(events) {
     event.original ? event.rounds.length : '',
     (event.original ?? event).rank ?? '',
     formatRecord(tally([event.original ?? event])),
-    (event.original ?? event).rounds.join('')
+    (event.original ?? event).rounds.join(''),
   ]);
   return [CSV_HEADER, ...lines].map((cells) => cells.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
@@ -191,7 +197,7 @@ function downloadCsv() {
   if (!ui.shown.length) return;
   const blob = new Blob(['﻿', buildCsv(ui.shown)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const link = el('a', { href: url, download: `recap-${recapYear()}.csv` });
+  const link = el('a', { href: url, download: `recap-${recapYear()}${ui.recap?.scope === 'locals' ? '-locals' : ''}.csv` });
   document.body.append(link);
   link.click();
   link.remove();
@@ -243,14 +249,20 @@ function failureOf(sync, hasEvents) {
 }
 
 function renderHeader(sync, events) {
-  $('story').hidden = !events.length;
+  const annual = recapYear() !== 'all';
+  view.makeCard.hidden = false;
+  $('story').href = '../story/story.html?year=' + recapYear();
+  $('story').hidden = !annual || !(ui.recap?.majors.length || ui.recap?.locals.length);
   const left = cooldownLeft(sync);
   view.syncNow.disabled = sync.state === 'syncing' || left > 0;
+  $('full-sync').disabled = view.syncNow.disabled;
   clearTimeout(ui.cooldownTimer);
   if (left > 0) ui.cooldownTimer = setTimeout(render, left + 100);
   view.exportCsv.disabled = ui.shown.length === 0;
-  if (events.length) {
-    view.makeCard.setAttribute('href', CARD_URL);
+  if (ui.recap.majors.length || ui.recap.locals.length) {
+    const params = new URLSearchParams({ year: recapYear() });
+    if (ui.type !== 'all') params.set('type', ui.type);
+    view.makeCard.setAttribute('href', CARD_URL + '?' + params);
     view.makeCard.removeAttribute('aria-disabled');
     view.makeCard.removeAttribute('role');
   } else {
@@ -318,7 +330,7 @@ function renderBanner(sync, hasEvents) {
   );
 }
 
-function renderProgress(sync, year) {
+function renderProgress(sync) {
   const syncing = sync.state === 'syncing';
   view.progress.hidden = !syncing;
   view.main.setAttribute('aria-busy', String(syncing));
@@ -327,7 +339,7 @@ function renderProgress(sync, year) {
   const total = sync.total ?? 0;
   setText(
     view.progressText,
-    total > 0 ? `Syncing your ${year} events… ${done} of ${total}` : `Syncing your ${year} events…`
+    total > 0 ? `Syncing all seasons… ${done} of ${total}` : `Syncing all seasons…`
   );
   if (total > 0) {
     view.progressBar.setAttribute('aria-valuemax', String(total));
@@ -383,6 +395,52 @@ function renderOrbit(games) {
   stopRing = animateRing(orbitCanvas, orbitCanvas, games);
 }
 
+function storeHighlight(store) {
+  return el('div', { className: 'highlight', dataset: { format: store.type } }, [
+    el('span', { className: 'placement', text: formatPct(store.rate) }),
+    el('span', { className: 'result-name', text: store.label, title: store.label }),
+    el('strong', { text: formatRecord(store) })
+  ]);
+}
+
+function renderOpponents() {
+  const events = $('opponent-combined').checked ? [...ui.recap.majors,...ui.recap.locals] : ui.shown;
+  const {rows,unassigned} = byOpponent(events);
+  const minimum = Number($('opponent-min').value);
+  const search = $('opponent-search').value.trim().toLowerCase();
+  const matches = rows.filter(row => row.games >= minimum && (!search || row.id.includes(search) ||
+    [...row.names].some(name => name.toLowerCase().includes(search))));
+  const info = [matches.length + ' opponents', 'Grouped by Bandai ID', 'W / L / D'];
+  if (unassigned) info.push(unassigned + ' matches without a usable ID');
+  setText($('opponent-count'), info.join(' · '));
+  $('opponent-list').replaceChildren(...matches.map(row => {
+    const title = el('summary', {}, [
+      el('span', {}, [el('strong', {text:row.name}), el('small',{text:'ID ' + row.id})]),
+      el('span', {text:row.games + (row.games === 1 ? ' match' : ' matches')}),
+      el('span', {text:[row.w,row.l,row.d].join(' / ')}),
+      el('strong', {text:formatPct(row.rate)})
+    ]);
+    const details = el('details', {className:'opponent-row'}, [title]);
+    details.ontoggle = () => {
+      if (!details.open || details.childElementCount > 1) return;
+      for (const match of row.matches) {
+        details.append(el('div', {}, [
+          el('b', {text:outcomes[match.code]}),
+          el('span', {text:[match.date, match.event, 'R' + match.round, match.name].filter(Boolean).join(' · ')})
+        ]));
+      }
+    };
+    return details;
+  }));
+  if (!matches.length) $('opponent-list').append(el('p', {text:rows.length
+    ? 'No matching opponents. Try All opponents or clear the search.'
+    : 'No identified opponents in this selection. Use Force Full Sync to refresh match histories.'}));
+}
+
+$('opponent-search').addEventListener('input', renderOpponents);
+$('opponent-min').addEventListener('change', renderOpponents);
+$('opponent-combined').addEventListener('change', renderOpponents);
+
 function renderTiles(list) {
   $('finishes').replaceChildren(finishSummary(list));
   const total = tally(list);
@@ -390,6 +448,11 @@ function renderTiles(list) {
   setText(view.rate, formatPct(winRate(total)));
   setText(view.record, formatRecord(total));
   setText(view.events, String(list.length));
+  if (ui.recap.scope === 'locals') {
+    view.best.replaceChildren(...bestStores(list, 3).map(storeHighlight));
+    if (!view.best.children.length) view.best.textContent = 'No games played yet';
+    return;
+  }
   const results = bestRecords(list, 3);
   view.best.replaceChildren(
     ...results.map(({ event, record }) => {
@@ -475,6 +538,7 @@ function eventLink(event, layout) {
     [event.name, el('span', { className: 'visually-hidden', text: ' (opens TCG+ in a new tab)' })]
   );
 }
+
 
 function newTag(event) {
   return event.isNew && el('span', { className: 'tag-new', text: 'New' });
@@ -631,7 +695,9 @@ function wideRow(row) {
     el('td', {
       className: 'c-loc',
       text: place(event),
-      title: event.venue || (event.pin ? 'Confirmed city' : 'Location reported by TCG+')
+      title: isLocal(event)
+        ? [event.city, event.region].filter(Boolean).join(', ')
+        : event.venue || (event.pin ? 'Confirmed city' : 'Location reported by TCG+')
     }),
     el('td', {
       className: 'c-rank num align-end' + (event.original ? ' dnf' : ''),
@@ -727,22 +793,25 @@ function render() {
   const events = recap?.events ?? [];
   const sync = recap?.sync ?? {};
   const syncing = sync.state === 'syncing';
+  const inLocals = recap?.scope === 'locals';
   const keys = typeKeys(events);
   if (!keys.includes(ui.type)) ui.type = 'all';
   const list = events.filter((e) => ui.type === 'all' || e.type === ui.type);
   const rows = sortRows(datedRows(list));
   ui.shown = rows.map((row) => row.event);
 
-  document.title = `Recap – your ${year} recap`;
-  setText(view.title, `Your ${year} recap`);
+  const title = year === 'all' ? 'All years' : 'Your ' + year + ' recap';
+  document.title = 'Recap – ' + title;
+  setText(view.title, title);
   renderHeader(sync, events);
   renderBanner(sync, events.length > 0);
   renderChips(keys);
-  renderProgress(sync, year);
+  if (recap) scopes.update(recap);
+  renderProgress(sync);
 
   view.skeleton.hidden = !(syncing && events.length === 0);
   view.empty.hidden = syncing || events.length > 0;
-  setText(view.emptyText, `No eligible tournament results in ${year} yet.`);
+  setText(view.emptyText, `No eligible ${inLocals ? 'local' : 'tournament'} results ${year === 'all' ? 'across all years' : 'in ' + year} yet.`);
   renderAbsent(recap);
   if (!events.length && recap?.absent?.length)
     setText(view.emptyText, 'All events are marked “Did not attend”. Restore them below.');
@@ -750,14 +819,20 @@ function render() {
 
   if (rows.length) {
     renderTiles(list);
-    view.bars.replaceChildren(...byType(events).map(barRow));
+    renderOpponents();
+    setText($('highlights-title'), inLocals ? 'Best stores' : 'Best results');
+    setText($('type-h'), inLocals ? 'Win rate by store' : 'Win rate by event type');
+    view.bars.replaceChildren(...(inLocals ? byStore : byType)(events).map(barRow));
     renderTable(rows);
   }
 
   if (focusKey) document.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
 }
 
+const scopes = scopeSwitch();
+$('scope-slot').append(scopes.node);
 view.syncNow.addEventListener('click', requestSync);
+$('full-sync').addEventListener('click', () => ext().runtime.sendMessage({ type: 'fullSync' }));
 view.exportCsv.addEventListener('click', downloadCsv);
 view.chips.addEventListener('keydown', onChipKeys);
 for (const button of view.sortButtons) {
@@ -772,10 +847,55 @@ for (const button of view.sortButtons) {
   });
 }
 
-onResultsChange((recap) => {
-  ui.recap = recap;
-  render();
-});
+let history;
+let period = Number(new URLSearchParams(location.search).get('year')) || 'all';
 
-ui.recap = await getResults();
-render();
+function showPeriod(data) {
+  history = data;
+  const years = [...new Set(data.years)].sort((a, b) => b - a);
+  if (!years.includes(period)) period = 'all';
+  ui.recap = selectPeriod(data, period);
+  $('years').replaceChildren(...['all', ...years].map(year => el('button', {
+    type: 'button', className: 'chip', text: year === 'all' ? 'All years' : String(year),
+    'aria-pressed': String(year === period),
+    onclick: () => {
+      period = year;
+      ui.type = 'all';
+      showPeriod(history);
+      $('years').querySelector('[aria-pressed="true"]').focus();
+    }
+  })));
+  const combined = [...ui.recap.majors, ...ui.recap.locals];
+  const total = tally(combined);
+  const metrics = [
+    ['Events', combined.length], ['Matches', total.games],
+    ['Record', formatRecord(total)], ['Win rate', formatPct(winRate(total))]
+  ];
+  $('overview').replaceChildren(el('h2', { className: 'section-title', text: 'Majors + Locals' }),
+    ...metrics.map(([label, value]) => el('div', {}, [
+      el('small', { text: label }), el('strong', { text: String(value) })
+    ])));
+  const coverage = data.coverage;
+  $('coverage').replaceChildren(el('summary', { text: coverage
+    ? 'TCG+ · All years · ' + coverage.read + ' / ' + coverage.total + ' results · ' +
+      coverage.pages + ' pages · ' + coverage.unique + ' unique · ' + coverage.excluded.length + ' filtered out' +
+      (coverage.cached == null ? '' : ' · ' + coverage.cached + ' cached · ' + data.sync.done + ' downloaded')
+    : 'Sync to load your full TCG+ history' }));
+  if (coverage) {
+    $('coverage').append(el('p', { text: 'Before attendance adjustments and checks for reported rounds.' }),
+      ...coverage.excluded.map(e => el('p', { text: [e.date, e.name, e.reason].filter(Boolean).join(' · ') })));
+  }
+  const issues = ui.recap.issues;
+  $('issues').hidden = !issues.length;
+  $('issues').replaceChildren(
+    el('summary', { text: issues.length + ' event(s) with missing or unreadable results' }),
+    el('p', {text:'Use Force Full Sync to check for late results and corrections.'}),
+    ...issues.map(e => el('p', { text: [e.date, e.name, ({ empty: 'No rounds', unreadable: 'Unreadable', missing: 'Missing from TCG+ list' })[e.reason],
+      e.retained ? 'Previous results kept' : 'Excluded'].join(' · ') }))
+  );
+  render();
+}
+
+onResultsChange(showPeriod, 'all');
+const initial = await getResults('all');
+if (!history) showPeriod(initial);

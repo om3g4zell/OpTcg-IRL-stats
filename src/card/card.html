@@ -51,7 +51,7 @@
     </header>
 
     <main class="wrap page">
-      <h1>Recap card</h1>
+      <h1>Share your results</h1>
       <div class="maker">
         <div class="preview">
           <canvas
@@ -64,6 +64,16 @@
           ></canvas>
         </div>
         <div class="card controls">
+          <div class="card-filters">
+            <div class="field">
+              <label for="card-year">Year</label>
+              <select id="card-year"></select>
+            </div>
+            <div class="field">
+              <label for="card-scope">Category</label>
+              <select id="card-scope"></select>
+            </div>
+          </div>
           <div class="field">
             <label for="card-name">Name on the card</label>
             <input id="card-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" />
@@ -79,6 +89,7 @@
           </div>
           <div class="export">
             <div class="export-buttons">
+              <button type="button" id="download-pdf" class="btn-primary">Download PDF</button>
               <button type="button" id="download-png" class="btn-primary">
                 <svg
                   width="18"

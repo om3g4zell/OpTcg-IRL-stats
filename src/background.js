@@ -1,6 +1,6 @@
 import { ext } from './shared/extension.js';
 import { runSync } from './lib/sync.js';
-import { getRecap, setRecap, getSession, setSession, archiveRecap, hasRecapData } from './lib/store.js';
+import { getRecap, setRecap, getSession, setSession, includeArchives } from './lib/store.js';
 
 const SYNC_COOLDOWN_MS = 10 * 60 * 1000;
 const TCGPLUS_ORIGIN = 'https://www.bandai-tcg-plus.com';
@@ -38,7 +38,7 @@ function markNeedsTcgplus() {
   return setRecap({ sync: { state: 'signed_out', error: null } });
 }
 
-async function startSync() {
+async function startSync(refresh = false) {
   if (running) return { ok: false, reason: 'running' };
   const controller = new AbortController();
   running = controller;
@@ -49,13 +49,19 @@ async function startSync() {
       return { ok: false, reason: 'signed_out' };
     }
     const year = new Date().getFullYear();
-    const previous = await getRecap();
-    if (previous.year !== year && hasRecapData(previous)) await archiveRecap(previous);
+    const previous = await includeArchives(await getRecap());
+    if (session.userName && previous.playerName && session.userName !== previous.playerName) {
+      previous.events = [];
+      previous.issues = [];
+      previous.coverage = null;
+      previous.sync.lastSuccessAt = null;
+    }
     await setRecap({ sync: { state: 'syncing', done: 0, total: 0, error: null } });
     const result = await runSync({
       token: session.token,
       year,
       previous,
+      refresh,
       playerName: session.userName ?? previous.playerName,
       signal: controller.signal,
       onProgress: ({ done, total }) => {
@@ -86,11 +92,8 @@ async function onSession(message) {
   await setSession(session);
   if (!session.token) return { ok: true };
   const recap = await getRecap();
-  if (session.userName && session.userName !== recap.playerName && !running) {
-    await setRecap({ playerName: session.userName });
-  }
   if (running) return { ok: true };
-  if (!isRecent(recap.sync.lastSuccessAt)) {
+  if ((session.userName && session.userName !== recap.playerName) || !isRecent(recap.sync.lastSuccessAt)) {
     startSync();
     return { ok: true, syncing: true };
   }
@@ -98,7 +101,7 @@ async function onSession(message) {
   return { ok: true };
 }
 
-async function onManualSync() {
+async function onManualSync(refresh = false) {
   if (running) return { ok: false, reason: 'running' };
   const recap = await getRecap();
   if (isRecent(recap.sync.lastSuccessAt)) return { ok: false, reason: 'cooldown' };
@@ -107,7 +110,7 @@ async function onManualSync() {
     await markNeedsTcgplus();
     return { ok: false, reason: 'signed_out' };
   }
-  startSync();
+  startSync(refresh);
   return { ok: true };
 }
 
@@ -117,12 +120,14 @@ async function handle(message, sender) {
   switch (message?.type) {
     case 'sync':
       return onManualSync();
+    case 'fullSync':
+      return onManualSync(true);
     case 'stop':
       running?.abort();
       return { ok: true, stopping: Boolean(running) };
     case 'openStats':
     case 'openCard':
-      await ext().tabs.create({ url: ext().runtime.getURL(PAGES[message.type]) });
+      await ext().tabs.create({ url: ext().runtime.getURL(PAGES[message.type]) + (Number.isInteger(message.year) || message.year === 'all' ? '?year=' + message.year : '') });
       return { ok: true };
     default:
       return { ok: false, reason: 'unknown_message' };

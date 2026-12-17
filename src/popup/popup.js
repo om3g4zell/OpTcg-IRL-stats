@@ -1,7 +1,8 @@
 import { ext } from '../shared/extension.js';
 import { finishSummary } from '../shared/finishes.js';
+import { scopeSwitch } from '../shared/scope.js';
 import { tally, winRate, formatPct, formatRecord, ordinal, shortName } from '../lib/stats.js';
-import { getResults, onResultsChange } from '../lib/drops.js';
+import { selectPeriod, getResults, onResultsChange } from '../lib/drops.js';
 import { getSession, hasRecapData, SESSION_KEY } from '../lib/store.js';
 
 const TCGPLUS_URL = 'https://www.bandai-tcg-plus.com/';
@@ -25,8 +26,17 @@ const titleEl = document.getElementById('title');
 const statusEl = document.getElementById('status');
 const bodyEl = document.getElementById('body');
 const warningIcon = document.getElementById('warning-icon');
+const scopes = scopeSwitch();
+document.querySelector('.brand').append(scopes.node);
 
 let recap = null;
+let allResults;
+let period = 'all';
+function setResults(data) {
+  allResults = data;
+  if (!data.years.includes(period)) period = 'all';
+  recap = selectPeriod(data, period);
+}
 let session = null;
 let notice = null;
 let mounted = null;
@@ -53,7 +63,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 async function send(type) {
   try {
-    await ext().runtime.sendMessage({ type });
+    await ext().runtime.sendMessage({ type, year: period });
     return true;
   } catch {
     notice = "Recap didn't respond. Close this popup and try again.";
@@ -75,7 +85,8 @@ async function checkSignedIn() {
 }
 
 async function load() {
-  [recap, session] = await Promise.all([getResults(), getSession()]);
+  [allResults, session] = await Promise.all([getResults('all'), getSession()]);
+  setResults(allResults);
 }
 
 function currentView() {
@@ -205,7 +216,8 @@ function mountFailed() {
     rebuildOnChange: true,
     blocks: [
       el('p', { className: 'note num', text: keptLine }),
-      el('div', { className: 'row' }, actions)
+      el('div', { className: 'row' }, actions),
+      actionButton('btn-secondary', 'Open my stats', 'open-stats', () => send('openStats'))
     ],
     update: () => ({ title: "Sync didn't finish", status: FAILURE_TEXT[kind], warning: true })
   };
@@ -262,7 +274,18 @@ function statTiles(events, year) {
 
 function mountIdle() {
   const events = recap?.events ?? [];
-  const year = recap?.year ?? new Date().getFullYear();
+  const year = period === 'all' ? 'All years' : period;
+  const tabs = el('nav', { className: 'periods', 'aria-label': 'Season' },
+    ['all', ...[...new Set(recap.years)].sort((a,b) => b-a)].map(value =>
+      el('button', { type: 'button', text: value === 'all' ? 'All years' : String(value),
+        'aria-pressed': String(period === value), 'data-key': 'period-' + value,
+        onClick: () => { period = value; setResults(allResults); render(); }
+      })
+    ));
+  const coverage = recap.coverage;
+  const summary = el('small', { className: 'note', text: coverage
+    ? 'TCG+ · ' + coverage.read + ' / ' + coverage.total + ' results · ' + coverage.pages + ' pages before filters' + (coverage.cached == null ? '' : ' · ' + coverage.cached + ' cached')
+    : 'Sync to load all seasons' });
   const syncNow = actionButton(
     events.length ? 'text-btn' : 'btn-primary',
     'Sync now',
@@ -273,12 +296,12 @@ function mountIdle() {
   );
   const blocks = events.length
     ? [
-        newResults(events),
+        newResults([...recap.majors, ...recap.locals]),
         statTiles(events, year),
         finishSummary(events),
         el('div', { className: 'stack' }, [
           el('div', { className: 'row' }, [
-            actionButton('btn-primary', 'Make recap card', 'open-card', () => send('openCard')),
+            actionButton('btn-primary', 'Share PDF / PNG', 'open-card', () => send('openCard')),
             actionButton('btn-secondary', 'Open my stats', 'open-stats', () => send('openStats'))
           ]),
           syncNow
@@ -291,14 +314,15 @@ function mountIdle() {
           syncNow
         ]
       : [
-          el('p', { className: 'note', text: `No eligible tournament results in ${year} yet.` }),
+          el('p', { className: 'note', text: `No eligible ${recap.scope === 'locals' ? 'local' : 'tournament'} results in ${year} yet.` }),
+          actionButton('btn-secondary', 'Open my stats · All years', 'open-stats', () => send('openStats')),
           syncNow
         ];
   return {
     rebuildOnChange: true,
-    blocks: blocks.filter(Boolean),
+    blocks: [tabs, summary, ...blocks.filter(Boolean)],
     update() {
-      const lastSuccessMs = Date.parse(recap?.sync?.lastSuccessAt ?? '');
+      const lastSuccessMs = Date.parse(recap.sync.lastSuccessAt);
       const waitMs = Number.isNaN(lastSuccessMs)
         ? 0
         : Math.min(SYNC_COOLDOWN_MS, lastSuccessMs + SYNC_COOLDOWN_MS - Date.now());
@@ -311,7 +335,7 @@ function mountIdle() {
         syncNow.removeAttribute('aria-describedby');
       }
       return {
-        title: `Your ${year} recap`,
+        title: period === 'all' ? 'All years' : `Your ${year} recap`,
         status: coolingDown
           ? `Up to date · Sync now available in ${Math.ceil(waitMs / 60000)} min`
           : lastSyncedText(lastSuccessMs),
@@ -344,6 +368,8 @@ function render({ rebuild = true } = {}) {
   const name = currentView();
   if (mounted?.name !== name || (rebuild && mounted.rebuildOnChange)) mount(name);
   const view = mounted.update();
+  scopes.node.hidden = name !== 'idle';
+  scopes.update(recap);
   titleEl.textContent = view.title;
   warningIcon.toggleAttribute('hidden', !view.warning);
   const status = notice ?? view.status;
@@ -355,10 +381,10 @@ await load();
 render();
 
 onResultsChange((next) => {
-  recap = next;
+  setResults(next);
   notice = null;
   render();
-});
+}, 'all');
 
 ext().storage.onChanged.addListener((changes, area) => {
   if (area !== 'session' || !(SESSION_KEY in changes)) return;

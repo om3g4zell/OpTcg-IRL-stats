@@ -1,6 +1,6 @@
 import { animateRing } from '../shared/ring.js';
-import { getResults, onResultsChange } from '../lib/drops.js';
-import { ordinal, TYPE_LABEL, winRate, formatPct, formatRecord } from '../lib/stats.js';
+import { getResults, onResultsChange, setScope } from '../lib/drops.js';
+import { bestStores, byStore, ordinal, tally, TYPE_LABEL, winRate, formatPct, formatRecord } from '../lib/stats.js';
 import { season } from './model.js';
 import { drawMap } from './map.js';
 
@@ -78,7 +78,45 @@ function results(best) {
   return wrap;
 }
 
-function chapters(events) {
+function storeList(stores, showRate) {
+  const wrap = el('div');
+  for (const store of stores.slice(0, 4)) {
+    const row = el('div', null, 'result');
+    const info = el('div', store.label);
+    info.append(el('span', num(store.count, 'event'), 'tag'));
+    if (showRate) row.append(el('strong', formatPct(store.rate)));
+    row.append(info, el('b', formatRecord(store)));
+    wrap.append(row);
+  }
+  return wrap;
+}
+function storesPage(events) {
+  const stores = byStore(events);
+  const wins = events.filter((e) => e.rank === 1).length;
+  let copy = 'You played ' + num(tally(events).games, 'game') + ' at locals.';
+  if (stores.length > 1 && stores[0].count > stores[1].count)
+    copy += ' Your most visited store was ' + stores[0].label + '.';
+  if (wins) copy += ' You finished first ' + (wins === 1 ? 'once' : num(wins, 'time')) + '.';
+  return {
+    tag: 'Your stores',
+    first: num(events.length, 'local') + '.',
+    second: num(stores.length, 'store') + '.',
+    copy,
+    art: () => storeList(stores)
+  };
+}
+
+function story({ majors, locals }) {
+  const label = (pages, name) =>
+    majors.length && locals.length ? pages.map((p) => ({ ...p, tag: name + ' · ' + p.tag })) : pages;
+  const localPages = locals.length ? [storesPage(locals), ...chapters(locals, 'locals')] : [];
+  return [
+    ...label(majors.length ? chapters(majors, 'majors') : [], 'Majors'),
+    ...label(localPages, 'Locals')
+  ];
+}
+
+function chapters(events, scope) {
   const d = season(events);
   const { cities, countries, strongest, averageLoss, total, best } = d;
   const pages = [];
@@ -117,7 +155,17 @@ function chapters(events) {
       accent: true
     });
   }
-  if (best.length) {
+  const stores = scope === 'locals' ? bestStores(events, 3) : [];
+  if (stores.length) {
+    pages.push({
+      tag: 'Best stores',
+      first: formatPct(stores[0].rate) + ' wins',
+      second: 'at ' + stores[0].label + '.',
+      copy: formatRecord(stores[0]) + ' across ' + num(stores[0].count, 'event') + '.',
+      art: () => storeList(stores, true)
+    });
+  }
+  if (scope === 'majors' && best.length) {
     const lead = best[0].event;
     pages.push({
       tag: 'Best results',
@@ -147,8 +195,8 @@ function chapters(events) {
       num(events.length, 'event') +
       '. Long marks are wins, short marks are losses.' +
       (total.d ? ' Medium marks are draws.' : ''),
-    art: () => ring(d.results, formatPct(winRate(total)), 'Season win rate'),
-    final: true
+    art: () => ring(d.results, formatPct(winRate(total)), scope === 'locals' ? 'Win rate at locals' : 'Season win rate'),
+    cardScope: scope
   });
   return pages;
 }
@@ -164,9 +212,14 @@ function show(i) {
   const h = el('h1');
   h.append(page.first, el('br'), el(page.accent ? 'em' : 'span', page.second));
   section.append(el('span', page.tag, 'tag'), h, el('p', page.copy));
-  if (page.final) {
+  if (page.cardScope) {
     const link = el('a', 'Make recap card', 'action');
-    link.href = '../card/card.html';
+    link.href = '../card/card.html' + location.search;
+    link.onclick = async (e) => {
+      e.preventDefault();
+      await setScope(page.cardScope).catch(() => {});
+      location.href = link.href;
+    };
     section.append(link);
   }
   const aside = el('aside', null, page.map ? 'map' : '');
@@ -184,7 +237,7 @@ function show(i) {
 }
 function update(recap) {
   $('#season').textContent = [recap.playerName, recap.year].filter(Boolean).join(' · ');
-  pages = recap.events.length ? chapters(recap.events) : [];
+  pages = story(recap);
   $('footer').hidden = !pages.length;
   $('nav').replaceChildren(
     ...pages.map((p, i) => {

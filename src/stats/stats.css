@@ -935,6 +935,9 @@ th[aria-sort='ascending'] .sort-icon {
 [data-format='flame_flame'] {
   --accent: #ff986f;
 }
+[data-format='local'] {
+  --accent: #c5d86d;
+}
 
 .chip[data-format]:not([data-format='all'])::before {
   content: '';
@@ -962,4 +965,50 @@ th[aria-sort='ascending'] .sort-icon {
 .item-stats .dnf,
 .placement.dnf {
   color: #b6b6bc;
+}
+
+#years { max-width: 100%; }
+#years .chip[aria-pressed="true"] { background: #c5d86d; color: #141711; }
+#overview {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(4, 1fr);
+  align-items: center;
+  padding: 20px 24px;
+  gap: 16px;
+  border: 1px solid #444a31;
+  background: linear-gradient(110deg, #292d1d, var(--surface) 70%);
+}
+#overview h2 { color: #d3e68b; }
+#overview small { color: var(--muted); }
+#overview strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+#issues { color: #f2c276; font-size: 14px; }
+#issues summary { cursor: pointer; }
+#issues p { color: var(--muted); }
+@media (max-width: 760px) {
+  #overview { grid-template-columns: repeat(2, 1fr); }
+  #overview h2 { grid-column: 1 / -1; }
+}
+
+.history-count { color:var(--muted); font-size:14px; }
+.history-count summary { cursor:pointer; }
+.history-count[open] { max-height:240px; overflow:auto; }
+
+ .opponent-tools { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:18px; }
+.opponent-tools input[type=search], .opponent-tools select {
+  background:#141414; color:var(--ink); padding:11px 14px; border:1px solid var(--line); border-radius:12px;
+}
+.opponent-tools input[type=search] { flex:1; min-width:150px; }
+.opponent-tools label { font-size:14px; }
+#opponent-list { max-height:430px; overflow:auto; font-variant-numeric:tabular-nums; }
+.opponent-row { border-top:1px solid var(--line); }
+.opponent-row summary { display:grid; grid-template-columns: minmax(0,1fr) 100px 100px 78px; align-items:center; gap:12px; cursor:pointer; padding:14px 8px; }
+.opponent-row summary:hover { background:#242424; }
+.opponent-row summary span:first-child { overflow-wrap:anywhere; }
+.opponent-row small { display:block; color:var(--muted); margin-top:4px; }
+.opponent-row summary > strong { color:#c5d86d; text-align:right; }
+.opponent-row > div { display:flex; gap:12px; font-size:14px; color:var(--muted); padding:8px; }
+.opponent-row > div b { min-width:45px; color:var(--ink); }
+@media(max-width:620px) {
+  .opponent-row summary { grid-template-columns: minmax(0,1fr) auto; gap:6px; font-size:14px; }
+  .opponent-row summary span:nth-child(2) { text-align:right; }
 }

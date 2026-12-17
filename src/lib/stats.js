@@ -1,24 +1,37 @@
+import { isLocal } from './classify.js';
+
 export const TYPE_LABEL = {
   regional: 'Regionals',
   treasure_cup: 'Treasure Cups',
   extra_grand_battle: 'Extra Grand Battles',
   championship_finals: 'Championship Finals',
   lcq: 'Last Chance Qualifiers',
-  flame_flame: 'Flame-Flame Fruit Coliseum'
+  flame_flame: 'Flame-Flame Fruit Coliseum',
+  local: 'Locals'
 };
 
-export function finishCounts(events) {
-  const groups = [
-    { label: 'Top 8', limit: 8, range: '1–8', count: 0 },
-    { label: 'Top 16', limit: 16, range: '9–16', count: 0 },
-    { label: 'Top 64', limit: 64, range: '17–64', count: 0 }
-  ];
+function countRanks(events, groups) {
   for (const { rank } of events) {
     if (!Number.isInteger(rank) || rank < 1) continue;
     const group = groups.find(({ limit }) => rank <= limit);
     if (group) group.count++;
   }
   return groups;
+}
+
+// Locals are small, so they get their own tiers.
+export function finishCounts(events) {
+  if (events.length && events.every(isLocal))
+    return countRanks(events, [
+      { label: 'Wins', limit: 1, range: '1', count: 0 },
+      { label: 'Top 3', limit: 3, range: '2–3', count: 0 },
+      { label: 'Top 8', limit: 8, range: '4–8', count: 0 }
+    ]);
+  return countRanks(events, [
+    { label: 'Top 8', limit: 8, range: '1–8', count: 0 },
+    { label: 'Top 16', limit: 16, range: '9–16', count: 0 },
+    { label: 'Top 64', limit: 64, range: '17–64', count: 0 }
+  ]);
 }
 
 export function tally(events) {
@@ -65,6 +78,28 @@ export function byType(events) {
       };
     })
     .filter((row) => row.count > 0);
+}
+
+export function byStore(events) {
+  const stores = new Map();
+  for (const event of events) {
+    const store = event.organizer || 'Unknown store';
+    if (!stores.has(store)) stores.set(store, []);
+    stores.get(store).push(event);
+  }
+  return [...stores]
+    .map(([label, played]) => {
+      const t = tally(played);
+      return { type: 'local', label, ...t, rate: winRate(t), count: played.length };
+    })
+    .sort((a, b) => b.count - a.count || b.w - a.w);
+}
+
+export function bestStores(events, n) {
+  return byStore(events)
+    .filter((store) => store.games > 0)
+    .sort((a, b) => b.rate - a.rate || b.games - a.games)
+    .slice(0, n);
 }
 
 export function bestRecords(events, n) {
@@ -132,4 +167,31 @@ export function shortName(name, city) {
   );
   const base = deduped.join(' ') || name;
   return city ? `${base}, ${city}` : base;
+}
+
+export function byOpponent(events) {
+  const opponents = new Map();
+  let unassigned = 0;
+  for (const event of events) {
+    event.rounds.forEach((code, index) => {
+      if (!['W','L','D'].includes(code)) return;
+      const opponent = event.opponents?.[index];
+      if (!opponent?.id) { unassigned++; return; }
+      const {id, name} = opponent;
+      if (!opponents.has(id)) opponents.set(id,{id, names:new Set(), matches:[], w:0, l:0, d:0, games:0});
+      const row = opponents.get(id);
+      if (name) row.names.add(name);
+      row[code.toLowerCase()]++;
+      row.games++;
+      row.matches.push({date:event.date, event:event.name, round:index+1, code, name});
+    });
+  }
+  const rows = [...opponents.values()];
+  for (const row of rows) {
+    row.matches.sort((a,b) => b.date.localeCompare(a.date) || b.round-a.round);
+    row.name = row.matches.find(m => m.name)?.name || 'Unknown player';
+    row.rate = winRate(row);
+  }
+  rows.sort((a,b) => b.games-a.games || b.rate-a.rate || a.name.localeCompare(b.name));
+  return {rows, unassigned};
 }

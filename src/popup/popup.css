@@ -245,3 +245,21 @@ body {
 .foot a {
   color: inherit;
 }
+
+.brand .scope {
+  margin: -6px 0 -6px auto;
+  padding: 3px;
+}
+.scope label {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.scope[hidden] {
+  display: none;
+}
+
+.periods { display:flex; flex-wrap:wrap; gap:5px; }
+.periods button { border:0; border-radius:20px; padding:7px 12px; color:var(--ink); background:#292929; cursor:pointer; }
+.periods button[aria-pressed="true"] { background:#c5d86d; color:#151515; }

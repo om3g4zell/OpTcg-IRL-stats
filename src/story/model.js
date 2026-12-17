@@ -1,4 +1,5 @@
 import { tally, bestRecords, cityKey } from '../lib/stats.js';
+import { isLocal } from '../lib/classify.js';
 
 export function season(events) {
   const ordered = events.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -11,7 +12,7 @@ export function season(events) {
       if (!stops.has(key))
         stops.set(key, { ...event.pin, city: event.city, country: event.country, count: 0 });
       stops.get(key).count++;
-    } else missing++;
+    } else if (!isLocal(event)) missing++;
     event.rounds.forEach((code, i) => {
       if (code === 'B') return;
       const r = (rounds[i] ??= { number: i + 1, wins: 0, games: 0, losses: 0 });

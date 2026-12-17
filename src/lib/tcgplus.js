@@ -1,7 +1,7 @@
 import { isHistoryShape, parseHistory } from './rounds.js';
 
 export const API_BASE = 'https://api.bandai-tcg-plus.com';
-export const PAGE_SIZE = 100;
+export const PAGE_SIZE = 20;
 
 export class TcgplusError extends Error {
   constructor(kind, message) {
@@ -72,21 +72,28 @@ export function eventListPath(offset) {
 
 export async function listMyEvents(token, { fetchImpl, signal, beforeRequest } = {}) {
   const events = [];
+  let pages = 0;
+  const seen = new Set();
   let offset = 0;
   let total = Infinity;
   while (offset < total) {
     if (beforeRequest) await beforeRequest();
     const json = await getJson(eventListPath(offset), token, { fetchImpl, signal });
     const page = json?.success;
-    if (!page || !Array.isArray(page.events) || !Number.isFinite(Number(page.total))) {
+    if (!page || !Array.isArray(page.events) || page.total == null || !Number.isSafeInteger(Number(page.total)) || Number(page.total) < 0) {
       throw new ChangedError('Event list has an unexpected shape');
     }
-    total = Number(page.total);
+    pages++;
+    total = Math.max(Number(page.total), pages === 1 ? 0 : total);
+    const before = seen.size;
+    for (const event of page.events) seen.add(String(event?.id));
+    if (page.events.length && seen.size === before) throw new ChangedError('Repeated history page');
     events.push(...page.events);
-    if (page.events.length === 0) break;
+    if (!page.events.length && offset < total) throw new ChangedError('Incomplete event list');
+    if (!page.events.length) break;
     offset += page.events.length;
   }
-  return events;
+  return { events, pages, total };
 }
 
 export async function getHistory(token, eventId, { fetchImpl, signal } = {}) {

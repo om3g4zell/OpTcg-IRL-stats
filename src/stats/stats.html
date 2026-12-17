@@ -30,16 +30,22 @@
           Recap
         </span>
         <div class="header-actions">
-          <button type="button" class="btn-dark" id="sync-now">Sync now</button>
+          <button type="button" class="btn-dark" id="sync-now" title="Download new events only">Sync now</button>
+          <button type="button" class="btn-dark" id="full-sync" title="Reload every result, including late corrections">Force Full Sync</button>
           <button type="button" class="btn-dark" id="export-csv">Export CSV</button>
           <a class="btn-dark" id="story" href="../story/story.html" hidden>Season story</a>
-          <a class="btn-primary" id="make-card" href="../card/card.html">Make recap card</a>
+          <a class="btn-primary" id="make-card" href="../card/card.html">Share · PDF / PNG</a>
         </div>
       </div>
     </header>
     <div id="banner-slot"></div>
     <main class="wrap page" id="main">
       <h1 class="page-title" id="page-title">Your recap</h1>
+      <nav class="chips" id="years" aria-label="Season"></nav>
+      <section id="overview" class="card" aria-label="Combined results"></section>
+      <details id="coverage" class="history-count"></details>
+      <details id="issues" hidden></details>
+      <div id="scope-slot"></div>
       <div class="chips" id="type-chips" role="radiogroup" aria-label="Event type" hidden></div>
       <section class="card progress" id="progress" aria-label="Sync progress" hidden>
         <p class="progress-text" id="progress-text" aria-live="polite"></p>
@@ -138,6 +144,21 @@
         <section class="card type-card" aria-labelledby="type-h">
           <h2 class="section-title" id="type-h">Win rate by event type</h2>
           <div class="bars" id="type-bars"></div>
+        </section>
+        <section class="card type-card" aria-labelledby="opponent-title">
+          <h2 class="section-title" id="opponent-title">Head to head</h2>
+          <div class="opponent-tools">
+            <input id="opponent-search" type="search" placeholder="Player name or Bandai ID" aria-label="Player name or Bandai ID" autocomplete="off" />
+            <select id="opponent-min" aria-label="Minimum matches">
+              <option value="2">2+ matches</option>
+              <option value="1">All opponents</option>
+              <option value="3">3+ matches</option>
+              <option value="5">5+ matches</option>
+            </select>
+            <label><input id="opponent-combined" type="checkbox" /> Majors + Locals</label>
+          </div>
+          <p id="opponent-count" class="history-count" role="status"></p>
+          <div id="opponent-list"></div>
         </section>
         <section class="card events" aria-labelledby="ev-h">
           <h2 class="section-title events-title" id="ev-h">Events</h2>

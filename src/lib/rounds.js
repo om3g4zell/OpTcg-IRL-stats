@@ -30,11 +30,27 @@ function roundNumber(round, index) {
   return Number.isFinite(n) ? n : index + 1;
 }
 
-export function roundCodes(rounds) {
+function sortedRounds(rounds) {
   return rounds
-    .map((round, index) => ({ n: roundNumber(round, index), index, code: roundCode(round) }))
-    .sort((a, b) => a.n - b.n || a.index - b.index)
-    .map((r) => r.code);
+    .map((round, index) => ({ n: roundNumber(round, index), index, round, code: roundCode(round) }))
+    .sort((a, b) => a.n - b.n || a.index - b.index);
+}
+
+export function roundCodes(rounds) {
+  return sortedRounds(rounds).map(r => r.code);
+}
+
+// Never group players by nickname or by a tournament-specific entry ID.
+function opponentFor({round,code}) {
+  const users = round.opponent_users;
+  if (code === 'B' || !Array.isArray(users) || users.length !== 1) return null;
+  const opponent = users[0];
+  const value = opponent?.member_number ?? opponent?.membership_number ??
+    opponent?.member_no ?? opponent?.membership_no ?? opponent?.bandai_id ??
+    opponent?.bandai_namco_id ?? opponent?.member_id;
+  const id = String(value ?? '').trim();
+  if (!/^[0-9]{1,10}$/.test(id) || Number(id) === 0) return null;
+  return {id:id.padStart(10,'0'), name:String(opponent.player_name ?? '').trim()};
 }
 
 function isObject(value) {
@@ -49,10 +65,12 @@ export function isHistoryShape(success) {
 }
 
 export function parseHistory(success) {
+  const ordered = sortedRounds(success.rounds ?? []);
   const rawRank = success.user?.rank;
   const rank = rawRank == null || rawRank === '' ? null : Number(rawRank);
   return {
     rank: Number.isInteger(rank) && rank > 0 ? rank : null,
-    rounds: roundCodes(success.rounds ?? [])
+    rounds: ordered.map(r => r.code),
+    opponents: ordered.map(opponentFor)
   };
 }

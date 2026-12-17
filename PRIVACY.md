@@ -14,9 +14,10 @@ Your data stays in your browser. Recap has no server, no account, no analytics a
 ## What Recap keeps, and where
 
 - **Token and display name**: in `storage.session`, which lives in memory and is cleared when you close the browser. The token is never written to disk by Recap, never logged, and never sent anywhere except api.bandai-tcg-plus.com.
-- **Your recap**: in `storage.local` on your computer. For each counted event: its id, date, name, type, city, region, country, organizer, your final rank, and one letter per round (win, loss, draw or bye). Also your display name and when you last synced. When a new year starts, the previous year's recap is kept alongside it, unchanged.
+- **Your recap**: in `storage.local` on your computer. For each counted event, including locals: its id, date, name, type, city, region, country, organizer, your final rank, and one letter per round (win, loss, draw or bye). Recap stores the last check time per result, page and result counts, dates, titles and reasons for filtered entries, event details for missing or unreadable histories, your selected category, display name and last sync time. Results from all available years are kept together. Previous annual snapshots may remain on this device.
 - **Drop and attendance adjustments** are stored separately in `storage.local` by display name, year and event ID. Recap saves whether you attended and the last round you selected until you remove the drop or clear extension data. Adjustments stay on this device.
-- **Not kept**: opponent names, opponent membership numbers, your membership number, your password, or anything about events that do not count towards the recap. Opponent details in TCG+ responses are discarded as soon as each response is read.
+- **Head to head**. For rounds with one identifiable opponent, Recap stores their display name and Bandai member number locally with your round result. You can search these in My stats. CSV, PNG and PDF exports do not include opponent details. Other participants in the standings are not saved.
+- **Not kept**: your password.
 
 ## What Recap sends
 
@@ -26,7 +27,7 @@ Recap does not sell data, use it for advertising or send it to any other service
 
 If you choose a card background, Recap processes the image locally in memory. It does not upload it or save it in extension storage. The visible portion is included in copied and downloaded cards.
 
-You can download a CSV or PNG, or copy a card to the clipboard. These copies may contain your display name or results. Check them before sharing. Uninstalling Recap does not erase exported files or clipboard copies.
+You can download a CSV, PDF or PNG, or copy a card to the clipboard. These copies may contain your display name or results. Check them before sharing. Uninstalling Recap does not erase exported files or clipboard copies.
 
 ## Permissions
 

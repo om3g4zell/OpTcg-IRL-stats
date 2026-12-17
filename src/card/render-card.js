@@ -1,4 +1,5 @@
 import { artwork } from './art.js';
+import { isLocal } from '../lib/classify.js';
 import {
   finishCounts,
   tally,
@@ -6,6 +7,7 @@ import {
   formatPct,
   formatRecord,
   bestRecords,
+  bestStores,
   shortName,
   ordinal
 } from '../lib/stats.js';
@@ -52,32 +54,43 @@ export function describeCard(input) {
   const best = card.best
     .map((result) => `${result.record} at ${result.name}${result.rank ? ` (${result.rank})` : ''}`)
     .join('; ');
-  const bestText = best ? ` ${bestTitle(card.best.length)}: ${best}.` : '';
+  const bestText = best ? ` ${card.combined ? 'Results by category' : card.isLocals ? 'Best stores' : bestTitle(card.best.length)}: ${best}.` : '';
   const finishes = card.finishes.map(({ label, count }) => `${label}: ${count}`).join(', ');
-  return `${subject}: ${card.winRate} win rate, ${card.record} record over ${events}. ${finishes}.${bestText}`;
+  return `${subject}: ${card.winRate} win rate, ${card.record} record over ${events}${card.isLocals ? ' at locals' : ''}. ${finishes}.${bestText}`;
 }
 
-function cardModel({ playerName, year, events }) {
+function cardModel({ playerName, year, events, label, combined }) {
   const played = (events ?? [])
     .filter((event) => event.rounds?.length > 0)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
   const totals = tally(played);
   const name = (playerName ?? '').trim();
   const cardYear = year ?? (Number((played[0]?.date ?? '').slice(0, 4)) || new Date().getFullYear());
-  const recapTitle = `${cardYear} Recap`;
+  const period = cardYear === 'all' ? 'All years' : String(cardYear);
+  const recapTitle = period + ' Recap';
   const eventCount = played.length;
   const record = formatRecord(totals);
+  const isLocals = !combined && played.some(isLocal);
+  const breakdown = [false, true].map(local => {
+    const group = played.filter(e => isLocal(e) === local);
+    const stats = tally(group);
+    return { name: group.length + (group.length === 1 ? ' event' : ' events') + ' · ' + stats.games + ' matches',
+      tag: local ? 'Locals' : 'Majors', rank: formatPct(winRate(stats)), record: formatRecord(stats) };
+  });
   return {
     name,
     recapTitle,
+    caption: period + ' · ' + (label || (isLocals ? 'Locals' : 'Majors')),
+    combined,
     heading: name || recapTitle,
     winRate: formatPct(winRate(totals)),
     record,
     games: totals.games,
     eventCount,
-    finishes: finishCounts(played),
+    isLocals,
+    finishes: combined ? [] : finishCounts(played),
     rounds: played.map((event) => event.rounds),
-    best: bestRecords(played, 3)
+    best: combined ? breakdown : isLocals ? bestStores(played, 3).map(storeResult) : bestRecords(played, 3)
       .filter((result) => result.w + result.l + result.d > 0)
       .map((result) => ({
         city: result.event.city,
@@ -90,6 +103,15 @@ function cardModel({ playerName, year, events }) {
             : ordinal(result.event.rank),
         name: shortName(result.event.name, result.event.city)
       }))
+  };
+}
+
+function storeResult(store) {
+  return {
+    tag: `${store.count} ${store.count === 1 ? 'event' : 'events'}`,
+    record: formatRecord(store),
+    rank: formatPct(store.rate),
+    name: store.label
   };
 }
 
@@ -166,7 +188,7 @@ function drawCard(ctx, card, background) {
     box(x, y, 14, 14, 3, ink);
   box(68, 65, 8, 8, 1, '#0c0c0c');
   text('Recap', 92, 72, 34, 180);
-  text(card.recapTitle.slice(0, 4), 206, 71, 24, 120, muted);
+  text(card.caption, 206, 71, 24, 700, muted);
   const games = card.rounds.flat().filter((r) => r !== 'B');
   ctx.save();
   ctx.translate(280, 354);
@@ -216,17 +238,17 @@ function drawCard(ctx, card, background) {
     500
   );
   box(579, 260, 570, 2, 0, '#383838');
-  text('BEST RESULTS', 580, 305, 24, 400, muted);
+  text(card.combined ? 'RESULTS BY CATEGORY' : card.isLocals ? 'BEST STORES' : 'BEST RESULTS', 580, 305, 24, 400, muted);
   if (!card.best.length) text('No games yet', 580, 380, 28, 560, muted);
   card.best.forEach((e, i) => {
     const y = 370 + i * 104;
     box(579, y - 33, 110, 45, 23, '#383838');
     text(e.rank || '—', 634, y - 1, 29, 100, ink, 700, 'center');
-    const type = CARD_TYPE[e.type] || 'Event';
+    const type = e.tag || CARD_TYPE[e.type] || 'Event';
     const width = Math.min(278, type.length * 14 + 42);
     box(702, y - 33, width, 45, 23, '#292929');
     text(type, 702 + width / 2, y - 2, 25, width - 16, ink, 600, 'center');
-    text(e.record, 1148, y, 37, 156, ink, 700, 'right');
+    text(e.record, 1148, y, e.record.length > 7 ? 29 : 37, card.combined ? 240 : 156, ink, 700, 'right');
     text(e.name, 580, y + 44, 28, 568, muted, 500);
   });
   return drawHeading;

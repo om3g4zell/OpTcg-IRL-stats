@@ -47,21 +47,22 @@ export function setRecap(patch) {
   return write;
 }
 
-export function archiveKey(year) {
-  return `${RECAP_KEY}-${year}`;
-}
-
 export function hasRecapData(recap) {
   return (recap?.events?.length ?? 0) > 0 || Boolean(recap?.sync?.lastSuccessAt);
 }
 
-export async function archiveRecap(recap) {
-  await ext().storage.local.set({ [archiveKey(recap.year)]: recap });
-}
-
-export async function getArchivedRecap(year) {
-  const { [archiveKey(year)]: stored } = await ext().storage.local.get(archiveKey(year));
-  return stored ? withDefaults(stored) : null;
+// Import the annual snapshots written by earlier versions once per profile.
+export async function includeArchives(recap) {
+  if (recap.archivesImported || !recap.playerName) return recap;
+  const stored = await ext().storage.local.get(null);
+  const events = new Map(recap.events.map(e => [String(e.id), e]));
+  for (const [key, archive] of Object.entries(stored)) {
+    if (!/^recap-\d{4}$/.test(key) || archive?.playerName !== recap.playerName) continue;
+    for (const event of archive.events ?? []) {
+      if (!events.has(String(event.id))) events.set(String(event.id), event);
+    }
+  }
+  return { ...recap, events: [...events.values()] };
 }
 
 export function onRecapChange(callback) {

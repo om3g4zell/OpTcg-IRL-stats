@@ -69,7 +69,7 @@ h1 {
   color: var(--muted);
 }
 
-.field input {
+.field select, .field input {
   width: 100%;
   min-height: 52px;
   padding: 0 12px;
@@ -79,6 +79,8 @@ h1 {
   color: var(--ink);
   font: 500 18px var(--font-body);
 }
+
+.field select { color-scheme: dark; font-size: 16px; }
 
 .export {
   display: flex;
@@ -186,4 +188,16 @@ h1 {
   h1 {
     font-size: 36px;
   }
+}
+
+.card-filters {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 1.8fr);
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+.card-filters .field { min-width: 0; }
+.card-filters select { background: #141414; padding-inline: 8px; }
+@media (max-width: 420px) {
+  .card-filters { grid-template-columns: 1fr; }
 }
