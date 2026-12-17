@@ -24,7 +24,7 @@ export function isSideEvent(name) {
 
 export function typeBySize(type, registered, name) {
   if (isSideEvent(name)) return classifyText('', name) === 'treasure_cup' ? 'treasure_cup' : 'local';
-  return type === 'local' && registered > 64 ? 'large_event' : type;
+  return type === 'local' && registered >= 64 ? 'large_event' : type;
 }
 
 export function isLocal(event) {

@@ -17,7 +17,7 @@ export const CARD_HEIGHT = 1350;
 
 const CARD_TYPE = {
   regional: 'Regional',
-  large_event: '65+ players',
+  large_event: '64+ players',
   treasure_cup: 'Treasure Cup',
   store_championship: 'Store Champ.',
   championship_finals: 'Finals',

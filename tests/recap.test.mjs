@@ -301,14 +301,14 @@ test('1.9.0 locals move to Majors offline and sync without fetching saved rounds
   await assertResults();
 });
 
-test('Registrations above 64 promote locals only, regardless of available places', async () => {
-  const list = [64, '65', 0, '230', 20].map((count_applicants, i) => ({
+test('Registrations of 64 or more promote locals only, regardless of available places', async () => {
+  const list = [63, '65', 0, '230', 20, '64'].map((count_applicants, i) => ({
     ...events[0], id:i+1, count_applicants, max_join_count:256,
     title:i===4 ? 'Regional' : 'Instant Event'
   }));
   const result = await sync(full, {}, list);
-  assert.deepEqual(result.events.map(e => e.type), ['local','large_event','local','large_event','regional']);
-  assert.deepEqual(result.events.map(e => e.registered), [64,65,0,230,20]);
+  assert.deepEqual(result.events.map(e => e.type), ['local','large_event','local','large_event','regional','large_event']);
+  assert.deepEqual(result.events.map(e => e.registered), [63,65,0,230,20,64]);
   assert.equal(result.events[0].capacity,256);
 });
 
@@ -332,7 +332,7 @@ test('Backfill only the missing details, preserve old rounds, then reuse the reg
   const cached=await runSync({...opts,previous:updated});
   assert.deepEqual(calls,['/api/user/my/event']);
   assert.equal(cached.events[0].type,'large_event');
-  listing.count_applicants=64;
+  listing.count_applicants=63;
   const corrected=await runSync({...opts,previous:cached});
   assert.equal(corrected.events[0].type,'local');
 });
@@ -384,4 +384,15 @@ test('Placements use registrations and keep missing or dropped results distinct'
   assert.equal(formatPlacement({...event, registered:null}), '15th');
   assert.equal(formatPlacement({...event, rank:null}), '—');
   assert.equal(formatPlacement({...event, original:event}), 'DNF');
+});
+
+test('Cached events at 64 registrations respect side event and Treasure Cup rules', async t => {
+  const prior = globalThis.browser;
+  t.after(() => { globalThis.browser = prior; });
+  const recap = { year:2026, events:['Open','Side Event','Treasure Cup Lille Side Event'].map((name,id) =>
+    ({id, name, type:'local', date:'2026-01-01', registered:64, rounds:['W']})) };
+  globalThis.browser = {storage:{local:{get:async()=>({recap})}}};
+  const data = await getResults('all');
+  assert.deepEqual(data.majors.map(e => e.type), ['large_event','treasure_cup']);
+  assert.deepEqual(data.locals.map(e => e.name), ['Side Event']);
 });

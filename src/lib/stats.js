@@ -8,7 +8,7 @@ export const TYPE_LABEL = {
   championship_finals: 'Championship Finals',
   lcq: 'Last Chance Qualifiers',
   flame_flame: 'Flame-Flame Fruit Coliseum',
-  large_event: '65+ registrations',
+  large_event: '64+ registrations',
   local: 'Locals'
 };
 
