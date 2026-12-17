@@ -5,6 +5,7 @@ import { scopeSwitch } from '../shared/scope.js';
 import { isLocal } from '../lib/classify.js';
 import {
   TYPE_LABEL,
+  registrationText,
   byOpponent,
   tally,
   winRate,
@@ -37,6 +38,8 @@ const CSV_HEADER = [
   'Original rank',
   'Original record',
   'Original rounds',
+  'Registered',
+  'Capacity',
 ];
 
 const FAILURE_CAUSE = {
@@ -189,6 +192,8 @@ export function buildCsv(events) {
     (event.original ?? event).rank ?? '',
     formatRecord(tally([event.original ?? event])),
     (event.original ?? event).rounds.join(''),
+    event.registered ?? '',
+    event.capacity ?? '',
   ]);
   return [CSV_HEADER, ...lines].map((cells) => cells.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
@@ -684,7 +689,10 @@ function wideRow(row) {
   const { event, t } = row;
   return el('tr', {}, [
     el('td', { className: 'c-date num', text: formatEventDate(event.date) }),
-    el('th', { scope: 'row', className: 'c-event' }, [eventLink(event, 'wide'), newTag(event)]),
+    el('th', { scope: 'row', className: 'c-event' }, [
+      eventLink(event, 'wide'), newTag(event),
+      el('small', { className:'registration-count', text:registrationText(event) })
+    ]),
     el('td', {}, [
       el('span', {
         dataset: { format: event.type },
@@ -725,7 +733,7 @@ function narrowRow(row) {
     el('div', { className: 'item-name' }, [eventLink(event, 'narrow'), newTag(event)]),
     el('div', {
       className: 'item-meta',
-      text: [formatEventDate(event.date), TYPE_LABEL[event.type] ?? event.type, place(event)]
+      text: [formatEventDate(event.date), TYPE_LABEL[event.type] ?? event.type, place(event), registrationText(event)]
         .filter(Boolean)
         .join(' · ')
     }),

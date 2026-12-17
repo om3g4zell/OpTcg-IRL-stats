@@ -1015,3 +1015,6 @@ th[aria-sort='ascending'] .sort-icon {
   .opponent-row summary { grid-template-columns: minmax(0,1fr) auto; gap:6px; font-size:14px; }
   .opponent-row summary span:nth-child(2) { text-align:right; }
 }
+
+[data-format='large_event'] { --accent: #ffce80; }
+.registration-count { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:3px; }

@@ -52,13 +52,13 @@ Open or refresh [Bandai TCG+](https://www.bandai-tcg-plus.com/), sign in, and op
 
 The popup opens on **All years**. Choose a year to open its season story. In **My stats**, the combined record includes both categories after attendance and drop edits. The table and CSV reflect your filters. Expand the TCG+ counter to see exclusions. Event titles determine the category. The venue catalog supplies map locations.
 
-**Sync now** and automatic sync read the event list and download match histories only for new events. Previously loaded results and opponent data stay in browser storage across restarts. Previously empty or unreadable histories stay flagged. Use **Force Full Sync** in My stats to reload all eligible events, including corrected or late results. Both buttons share the 10-minute cooldown.
+**Sync now** and automatic sync read the event list and download match histories only for new events. They also fill missing registration counts from event details. Previously loaded results and opponent data stay in browser storage across restarts. Previously empty or unreadable histories stay flagged. Use **Force Full Sync** in My stats to reload all eligible events, including corrected or late results. Both buttons share the 10-minute cooldown.
 
 Recap covers all available years of English and French One Piece Card Game events with at least one round played. The detailed views separate majors and locals. Each has its own record, win rate, highlights and card. Switch between **Majors** and **Locals** in the popup, My stats or the card editor. Season story covers majors first, then locals.
 
 | Majors | Locals | Excluded |
 | --- | --- | --- |
-| Regionals, Treasure Cups (including Treasure Cup side events), Store Championships, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store-level cups and battles, pre-regionals, other side events | Online events, card game fests and world finals |
+| Events with 65+ registrations, Regionals, Treasure Cups (including Treasure Cup side events), Store Championships, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store-level cups and battles, pre-regionals, other side events | Online events, card game fests and world finals |
 
 French One Piece titles identify the game ID for other entries within the same history.
 
@@ -85,6 +85,12 @@ Choose **Mark as dropped → Did not attend → Exclude event**. You can restore
 Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and included in your exported card. It stays on your device. Choose **Reset** or reload the editor to restore the original artwork.
 
 ## Changelog
+
+### 1.10.0 — Registrations and large events
+
+- My stats shows registrations and capacity under each event. CSV exports include both values.
+- Eligible events with 65 or more registrations count as Majors. Named Majors keep their category. The venue capacity alone never promotes a local.
+- The first sync after updating fills missing registration counts without reloading saved rounds. When the list and history lack a count, Recap requests the event details once and caches the result. A dash means the count is unavailable. Use Force Full Sync to refresh it.
 
 ### 1.9.1 — Major event categories
 

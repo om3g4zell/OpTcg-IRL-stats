@@ -96,11 +96,30 @@ export async function listMyEvents(token, { fetchImpl, signal, beforeRequest } =
   return { events, pages, total };
 }
 
+function nonNegativeInt(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const n = Number(value);
+  return String(value).trim() && Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+export function attendanceFrom(data) {
+  return {
+    registered: nonNegativeInt(data?.count_applicants ?? data?.event?.count_applicants),
+    capacity: nonNegativeInt(data?.event?.max_join_count ?? data?.max_join_count) || null
+  };
+}
+
+export async function getAttendance(token, eventId, { fetchImpl, signal } = {}) {
+  const json = await getJson('/api/user/event/' + encodeURIComponent(eventId), token, { fetchImpl, signal });
+  if (String(json?.success?.event?.id) !== String(eventId)) throw new ChangedError();
+  return attendanceFrom(json.success);
+}
+
 export async function getHistory(token, eventId, { fetchImpl, signal } = {}) {
   const json = await getJson(`/api/user/event/${encodeURIComponent(eventId)}/history`, token, {
     fetchImpl,
     signal
   });
   if (!isHistoryShape(json?.success)) throw new ChangedError('Match history has an unexpected shape');
-  return parseHistory(json.success);
+  return { ...parseHistory(json.success), ...attendanceFrom(json.success) };
 }

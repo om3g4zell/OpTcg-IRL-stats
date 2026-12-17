@@ -1,5 +1,5 @@
-import { listMyEvents, getHistory } from './tcgplus.js';
-import { recapCandidate, isLocal, eventDate, isCanceled, isOnePiece, ONE_PIECE_GAME_ID, gameIdsForHistory } from './classify.js';
+import { listMyEvents, getHistory, getAttendance, attendanceFrom } from './tcgplus.js';
+import { recapCandidate, typeBySize, isLocal, eventDate, isCanceled, isOnePiece, ONE_PIECE_GAME_ID, gameIdsForHistory } from './classify.js';
 
 // Version 2 added locals.
 export const RECAP_VERSION = 2;
@@ -168,7 +168,7 @@ export async function runSync({
         /^instant event$/i.test(event.title || event.event_series_title || '') &&
         (!event.game_title_id || event.game_title_id === '0');
       const candidate = recapCandidate(knownInstant ? { ...event, game_title_id: ONE_PIECE_GAME_ID } : event, gameIds);
-      if (candidate) candidates.push(candidate);
+      if (candidate) candidates.push({ ...candidate, ...attendanceFrom(event) });
       else {
         const reason = !isOnePiece(event, gameIds) ? 'Other or unknown game'
           : isCanceled(event) ? 'Canceled' : !eventDate(event) ? 'Unknown date'
@@ -177,7 +177,13 @@ export async function runSync({
       }
     }
     candidates.sort(majorsFirst);
-    requested = candidates.filter(needsHistory).length;
+    // Backfill the metadata once for pre-1.10 caches, without downloading their rounds.
+    const needsCounts = e => {
+      const old = saved.get(String(e.id));
+      return e.registered == null && old && old.registered == null && !old.attendanceChecked;
+    };
+    requested = candidates.filter(e => needsHistory(e) || needsCounts(e)).length;
+    let detailsAvailable = true;
     coverage = { cached: candidates.length - requested, full: refresh, includesFrenchFormats: true, pages, total, read: listed.length, unique: unique.length, excluded,
       years: [...new Set(unique.map(eventDate).filter(Boolean).map(d => Number(d.slice(0, 4))))] };
     report();
@@ -189,6 +195,7 @@ export async function runSync({
       const prior = priorIssues.get(key);
       let history = old;
       const recheck = needsHistory(candidate);
+      const backfill = needsCounts(candidate);
       if (recheck) {
         await pace();
         try {
@@ -199,13 +206,35 @@ export async function runSync({
           if (error?.kind !== 'changed') throw error;
           issues.push({ ...candidate, reason: 'unreadable', retained: !!old });
         }
-        downloads++;
       } else if (prior) {
         issues.push({ ...candidate, reason: prior.reason, retained: !!old });
       }
       if (history?.rounds.length) {
+        const freshHistory = history !== old;
+        let registered = candidate.registered ?? (freshHistory ? history.registered : null);
+        let capacity = candidate.capacity ?? (freshHistory ? history.capacity : null);
+        let attendanceChecked = old?.attendanceChecked ?? false;
+        if (registered == null && (recheck || backfill) && detailsAvailable) {
+          await pace();
+          try {
+            const counts = await getAttendance(token, candidate.id, { fetchImpl, signal });
+            registered = counts.registered;
+            capacity = counts.capacity ?? capacity;
+            attendanceChecked = true;
+          } catch (error) {
+            if (signal?.aborted) throw error;
+            // Keep the match history even if the optional event details are unavailable.
+            if (error.kind === 'changed') attendanceChecked = true;
+            else detailsAvailable = false;
+          }
+        }
+        registered ??= old?.registered ?? null;
+        capacity ??= old?.capacity ?? null;
         played.push({
           ...candidate,
+          registered, capacity,
+          attendanceChecked: attendanceChecked || registered != null,
+          type: typeBySize(candidate.type, registered),
           rank: history.rank,
           rounds: history.rounds,
           opponents: history.opponents,
@@ -213,7 +242,7 @@ export async function runSync({
         });
       }
       processed.add(key);
-      if (recheck) report();
+      if (recheck || backfill) { downloads++; report(); }
     }
     // Some lists omit older seasons. Keep those results distinct from events
     // explicitly listed as canceled or otherwise ineligible.

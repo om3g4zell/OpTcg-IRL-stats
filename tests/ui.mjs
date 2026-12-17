@@ -10,7 +10,7 @@ const server=createServer((req,res)=>{
     let body=readFileSync('.'+req.url,'utf8');
     if(req.url.endsWith('.html'))body=body.replace('<script type="module"',`<script>
     window.syncCalls=[];window.browser={runtime:{sendMessage:msg=>window.syncCalls.push(msg.type)},storage:{session:{get:async()=>({})},local:{get:async()=>({scope:'locals',recap:{year:2026,version:2,coverage:{read:161,total:161,unique:161,excluded:[],pages:9,years:[2025,2026]},events:
-      [2025,2026,2026].map((y,id)=>({id,date:y+'-01-02',name:'Sample',opponents:[{id:'0000000012',name:'Test player'},null],type:id===2?'regional':'local',rounds:['W','L'],rank:2}))
+      [2025,2026,2026].map((y,id)=>({id,date:y+'-01-02',name:'Sample',registered:24,capacity:32,opponents:[{id:'0000000012',name:'Test player'},null],type:id===2?'regional':'local',rounds:['W','L'],rank:2}))
     }})},onChanged:{addListener(){}}}};
     window.addEventListener('load',async()=>{
       try{
@@ -55,6 +55,7 @@ const server=createServer((req,res)=>{
         document.querySelector('#sync-now').click();
         document.querySelector('#full-sync').click();
         if(window.syncCalls.join(',')!=='sync,fullSync')throw Error('Incorrect sync actions');
+        if(!document.querySelector('.registration-count').textContent.includes('24 registered · 32 places'))throw Error('Missing counts');
         const search=document.querySelector('#opponent-search');
         const findOpponent=value=>{search.value=value;search.dispatchEvent(new Event('input'))};
         const head=()=>document.querySelector('#opponent-list').textContent;

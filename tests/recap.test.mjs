@@ -5,7 +5,7 @@ import {getResults,saveDrop,setAbsent,selectPeriod} from '../src/lib/drops.js';
 import {tally,winRate} from '../src/lib/stats.js';
 
 const events = Array.from({length:105},(_,i)=>({
-  id:i+1, title:i===104?'Regional':'Store Tournament', game_title_id:4,
+  id:i+1, count_applicants:24, max_join_count:32, title:i===104?'Regional':'Store Tournament', game_title_id:4,
   start_datetime:i<100?'2025-03-01':'2026-03-01'
 }));
 const full={rounds:[{win_count:1},{lose_count:1},{win_count:1}]};
@@ -299,4 +299,52 @@ test('1.9.0 locals move to Majors offline and sync without fetching saved rounds
   assert.equal(db.recap.events[0].type, 'treasure_cup');
   assert.equal(db.recap.events[1].type, 'store_championship');
   await assertResults();
+});
+
+test('Registrations above 64 promote locals only, regardless of available places', async () => {
+  const list = [64, '65', 0, '230', 20].map((count_applicants, i) => ({
+    ...events[0], id:i+1, count_applicants, max_join_count:256,
+    title:i===4 ? 'Regional' : 'Instant Event'
+  }));
+  const result = await sync(full, {}, list);
+  assert.deepEqual(result.events.map(e => e.type), ['local','large_event','local','large_event','regional']);
+  assert.deepEqual(result.events.map(e => e.registered), [64,65,0,230,20]);
+  assert.equal(result.events[0].capacity,256);
+});
+
+test('Backfill only the missing details, preserve old rounds, then reuse the registration count',async()=>{
+  const listing={...events[0],id:99,title:'Instant Event',count_applicants:null,max_join_count:256};
+  const previous={year:2026,events:[{id:99,date:'2025-03-01',type:'local',rounds:['W','L'],rank:15}]};
+  const calls=[];
+  const opts={year:2026,delayMs:0,fetchImpl:async url=>{
+    const path=new URL(url).pathname;
+    calls.push(path);
+    const success=path.endsWith('/my/event')?{events:[listing],total:1}:
+      {event:{id:'99',max_join_count:256},count_applicants:230};
+    return {ok:true,json:async()=>({success})};
+  }};
+  const updated=await runSync({...opts,previous});
+  assert.deepEqual(calls,['/api/user/my/event','/api/user/event/99']);
+  assert.deepEqual(updated.events[0].rounds,['W','L']);
+  assert.equal(updated.events[0].type,'large_event');
+  assert.equal(updated.events[0].registered,230);
+  calls.length=0;
+  const cached=await runSync({...opts,previous:updated});
+  assert.deepEqual(calls,['/api/user/my/event']);
+  assert.equal(cached.events[0].type,'large_event');
+  listing.count_applicants=64;
+  const corrected=await runSync({...opts,previous:cached});
+  assert.equal(corrected.events[0].type,'local');
+});
+
+test('Unavailable details keep the original rounds and do not promote by capacity',async()=>{
+  const event={...events[0],count_applicants:null,max_join_count:256};
+  const result=await runSync({year:2026,delayMs:0,fetchImpl:async url=>{
+    if(url.endsWith('/1'))return {status:403,ok:false};
+    return {ok:true,json:async()=>({success:url.endsWith('/history')?full:{events:[event],total:1}})};
+  }});
+  assert.equal(result.sync.state,'idle');
+  assert.deepEqual(result.events[0].rounds,['W','L','W']);
+  assert.equal(result.events[0].registered,null);
+  assert.equal(result.events[0].type,'local');
 });

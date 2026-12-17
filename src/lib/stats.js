@@ -8,8 +8,14 @@ export const TYPE_LABEL = {
   championship_finals: 'Championship Finals',
   lcq: 'Last Chance Qualifiers',
   flame_flame: 'Flame-Flame Fruit Coliseum',
+  large_event: '65+ registrations',
   local: 'Locals'
 };
+
+export function registrationText(event) {
+  const count = event.registered ?? '—';
+  return count + ' registered' + (event.capacity ? ' · ' + event.capacity + ' places' : '');
+}
 
 function countRanks(events, groups) {
   for (const { rank } of events) {

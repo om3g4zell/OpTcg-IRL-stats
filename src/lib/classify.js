@@ -18,6 +18,10 @@ const EXCLUDED = [
 // Not majors Recap recognizes, but not store events either.
 const NOT_LOCAL = [/DO NOT USE/i, /Online/i, /\bFest\b/i, /World (?:Final|Championship)/i];
 
+export function typeBySize(type, registered) {
+  return type === 'local' && registered > 64 ? 'large_event' : type;
+}
+
 export function isLocal(event) {
   return event.type === 'local';
 }

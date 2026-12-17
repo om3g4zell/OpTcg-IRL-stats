@@ -226,6 +226,7 @@ function mountFailed() {
 function resultItem(event) {
   const meta = [
     formatDate(event.date),
+    event.registered != null ? event.registered + ' registered' : null,
     event.original ? 'DNF' : event.rank ? ordinal(event.rank) : null,
     formatRecord(tally([event]))
   ]
