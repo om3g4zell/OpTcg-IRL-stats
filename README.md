@@ -6,12 +6,12 @@ Recap turns your Bandai TCG+ history into a season map, a breakdown of your resu
 
 ## Install Recap
 
-**[Download the latest ZIP](https://github.com/om3g4zell/Recap/archive/refs/heads/main.zip)** · **[Chrome](#install-in-chrome)** · **[Firefox](#install-in-firefox)** · [Screenshots](#explore-your-season) · [Changelog](#changelog)
+**[Download the latest ZIP](https://github.com/om3g4zell/OpTcg-IRL-stats/archive/refs/heads/main.zip)** · **[Chrome](#install-in-chrome)** · **[Firefox](#install-in-firefox)** · [Screenshots](#explore-your-season) · [Changelog](#changelog)
 
 > [!IMPORTANT]
 > **Recap can sync automatically when you visit TCG+ while signed in.** It reads your display name and uses your existing sign-in token to request results from Bandai. Results stay in your browser profile after sign-out. Use a separate profile for each player. [Read the privacy policy](PRIVACY.md).
 
-GitHub generates the ZIP from the latest commit on the main branch. Extract it and open the Recap-main folder containing `manifest.json`. No build tools are needed.
+GitHub generates the ZIP from the latest commit on the main branch. Extract it and open the folder containing `manifest.json`. No build tools are needed.
 
 ### Install in Chrome
 
@@ -147,6 +147,6 @@ node tests/ui.mjs card
 
 Recap is an independent project and is not affiliated with Bandai. It uses an unofficial TCG+ API that may change without notice. Recap has not had an independent security audit.
 
-When reporting a problem with [this fork](https://github.com/om3g4zell/Recap), include your browser version, Recap version, and what happened. Keep account details, sign-in information, exports, and unredacted screenshots out of public issues.
+When reporting a problem with [this fork](https://github.com/om3g4zell/OpTcg-IRL-stats), include your browser version, Recap version, and what happened. Keep account details, sign-in information, exports, and unredacted screenshots out of public issues.
 
 [MIT License](LICENSE) · [Privacy](PRIVACY.md) · [Map data](MAP-DATA.md)
