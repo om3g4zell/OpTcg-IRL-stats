@@ -113,7 +113,7 @@ test('Classification depends on titles, including variants outside the venue cat
     ['Extra Regulation Grand–Battle','extra_grand_battle'],['EGB','extra_grand_battle'],
     ['TREASURE CUP LILLE SIDE EVENT','treasure_cup'],['Treasure-Cup Lille Side-Event','treasure_cup'],
     ['Store Championships','store_championship'],['[FR] STORE CHAMPIONSHIP 2025','store_championship'],
-    ['Store Treasure Cup Side Event','local'],['Online Store Championship',undefined],
+    ['Store Treasure Cup Side Event','treasure_cup'],['Online Treasure Cup Side Event',undefined],['Online Store Championship',undefined],
     ['Pre-Regional','local'],['Store Treasure Cup','local'],['Store EGB','local'],
     ['Online Regional',undefined],['Side-Event','local']
   ]){
@@ -347,4 +347,32 @@ test('Unavailable details keep the original rounds and do not promote by capacit
   assert.deepEqual(result.events[0].rounds,['W','L','W']);
   assert.equal(result.events[0].registered,null);
   assert.equal(result.events[0].type,'local');
+});
+
+test('Large side events stay local in the list, in cached results and after a detail lookup', async t => {
+  const list = [
+    {title:'Side Event', count_applicants:65},
+    {title:'REGIONAL – SIDE-EVENT', count_applicants:256},
+    {title:'Open', event_series_title:'Side Events', count_applicants:100},
+    {title:'SideEvent', count_applicants:null},
+    {title:'Open', count_applicants:65},
+    {title:'TREASURE CUP LILLE SIDE EVENT', count_applicants:128},
+    {title:'Side Event', event_series_title:'Treasure Cup', count_applicants:48},
+    {title:'Store Championship Side Event', count_applicants:128}
+  ].map((e,i)=>({...events[0],...e,id:i+1}));
+  const result = await runSync({year:2026,delayMs:0,fetchImpl:async url=>{
+    const success=url.includes('offset=') ? {events:list,total:list.length} :
+      url.endsWith('/history') ? full : {event:{id:4,max_join_count:128},count_applicants:90};
+    return {ok:true,json:async()=>({success})};
+  }});
+  assert.deepEqual(result.events.map(e=>e.type),['local','local','local','local','large_event','treasure_cup','treasure_cup','local']);
+  assert.equal(result.events[3].registered,90);
+  const oldBrowser=globalThis.browser;
+  t.after(()=>{globalThis.browser=oldBrowser});
+  const recap={...result,events:result.events.map(e=>({...e,type:'large_event'}))};
+  globalThis.browser={storage:{local:{get:async()=>({recap})}}};
+  const corrected=await getResults('all');
+  assert.deepEqual(corrected.majors.map(e=>e.id),[5,6,7]);
+  assert.equal(corrected.locals.length,5);
+  assert.equal(tally(corrected.locals).games,15);
 });

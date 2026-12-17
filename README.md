@@ -58,7 +58,7 @@ Recap covers all available years of English and French One Piece Card Game event
 
 | Majors | Locals | Excluded |
 | --- | --- | --- |
-| Events with 65+ registrations, Regionals, Treasure Cups (including Treasure Cup side events), Store Championships, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store-level cups and battles, pre-regionals, other side events | Online events, card game fests and world finals |
+| Events with 65+ registrations (except side events), Regionals, Treasure Cups (including Treasure Cup side events), Store Championships, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store-level cups and battles, pre-regionals, other side events | Online events, card game fests and world finals |
 
 French One Piece titles identify the game ID for other entries within the same history.
 
@@ -85,6 +85,11 @@ Choose **Mark as dropped → Did not attend → Exclude event**. You can restore
 Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and included in your exported card. It stays on your device. Choose **Reset** or reload the editor to restore the original artwork.
 
 ## Changelog
+
+### 1.10.1 — Side event classification
+
+- Side events stay in Locals even with 65 or more registrations. Treasure Cup side events remain under Majors → Treasure Cups regardless of size.
+- Reopening Recap applies this rule to saved results without downloading rounds again.
 
 ### 1.10.0 — Registrations and large events
 

@@ -234,7 +234,7 @@ export async function runSync({
           ...candidate,
           registered, capacity,
           attendanceChecked: attendanceChecked || registered != null,
-          type: typeBySize(candidate.type, registered),
+          type: typeBySize(candidate.type, registered, candidate.name),
           rank: history.rank,
           rounds: history.rounds,
           opponents: history.opponents,

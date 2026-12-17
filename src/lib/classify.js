@@ -18,7 +18,12 @@ const EXCLUDED = [
 // Not majors Recap recognizes, but not store events either.
 const NOT_LOCAL = [/DO NOT USE/i, /Online/i, /\bFest\b/i, /World (?:Final|Championship)/i];
 
-export function typeBySize(type, registered) {
+export function isSideEvent(name) {
+  return /\bSide\s*Events?\b/i.test(normalizedTitle('', name));
+}
+
+export function typeBySize(type, registered, name) {
+  if (isSideEvent(name)) return classifyText('', name) === 'treasure_cup' ? 'treasure_cup' : 'local';
   return type === 'local' && registered > 64 ? 'large_event' : type;
 }
 
@@ -28,11 +33,12 @@ export function isLocal(event) {
 
 export function classifyText(seriesTitle, title) {
   const text = normalizedTitle(seriesTitle, title);
-  if (EXCLUDED.some((pattern) => pattern.test(text))) return null;
-  if (/\bStore\s*Championships?\b/i.test(text)) return 'store_championship';
-  if (/\bSide\s*Events?\b/i.test(text)) {
+  if (isSideEvent(text)) {
+    if (/DO NOT USE|Online/i.test(text)) return null;
     return /\bTreasure\s*Cups?\b/i.test(text) ? 'treasure_cup' : null;
   }
+  if (EXCLUDED.some((pattern) => pattern.test(text))) return null;
+  if (/\bStore\s*Championships?\b/i.test(text)) return 'store_championship';
   if (/\b(?:LCQ|Last[\s-]+Chance[\s-]+Qualifiers?)\b/i.test(text)) return 'lcq';
   if (/\bFlame[\s‐‑–-]+Flame\s+Fruit\s+Coliseum\b/i.test(text)) return 'flame_flame';
   if (EXTRA_GRAND_BATTLE.test(text)) return 'extra_grand_battle';
@@ -87,7 +93,7 @@ export function eventDate(event) {
 export function eventName(event) {
   const title = (event.title ?? '').trim();
   const series = (event.event_series_title ?? '').trim();
-  if (!series || classifyText('', title)) return title || series;
+  if (!series || (classifyText('', title) && !isSideEvent(series))) return title || series;
   if (title.toLowerCase().includes(series.toLowerCase())) return title;
   return title ? `${series} ${title}` : series;
 }
