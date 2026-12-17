@@ -15,7 +15,7 @@ import {
   byStore,
   bestRecords,
   bestStores,
-  ordinal,
+  formatPlacement,
   shortName
 } from '../lib/stats.js';
 import { selectPeriod, getResults, onResultsChange, applyDrop, saveDrop, setAbsent } from '../lib/drops.js';
@@ -126,10 +126,6 @@ function formatDay(iso) {
 function place(event) {
   if (isLocal(event) && event.organizer) return event.organizer;
   return [event.city, event.region].filter(Boolean).join(', ');
-}
-
-function rankText(rank) {
-  return rank == null ? '—' : ordinal(rank);
 }
 
 function winsText(rate) {
@@ -461,7 +457,7 @@ function renderTiles(list) {
   const results = bestRecords(list, 3);
   view.best.replaceChildren(
     ...results.map(({ event, record }) => {
-      const place = event.original ? 'DNF' : rankText(event.rank);
+      const place = formatPlacement(event);
       return el(
         'a',
         {
@@ -517,7 +513,7 @@ function barRow(row) {
 function dropInfo(event) {
   if (!event.original) return '';
   const original = event.original;
-  return `Did not finish · Dropped after round ${event.rounds.length} · Original ${formatRecord(tally([original]))} · Rank ${rankText(original.rank)}`;
+  return `Did not finish · Dropped after round ${event.rounds.length} · Original ${formatRecord(tally([original]))} · Rank ${formatPlacement(original)}`;
 }
 
 function squares(event) {
@@ -646,7 +642,7 @@ function editDrop(event, remove) {
     $('drop-preview').replaceChildren(
       previewRow('Record', formatRecord(before), after ? formatRecord(after) : '—'),
       previewRow('Win rate', formatPct(winRate(before)), after ? formatPct(winRate(after)) : '—'),
-      previewRow('Placement', rankText(original.rank), last ? 'DNF' : '—')
+      previewRow('Placement', formatPlacement(original), last ? 'DNF' : '—')
     );
   };
   rounds.replaceChildren(
@@ -709,7 +705,7 @@ function wideRow(row) {
     }),
     el('td', {
       className: 'c-rank num align-end' + (event.original ? ' dnf' : ''),
-      text: event.original ? 'DNF' : rankText(event.rank),
+      text: formatPlacement(event),
       title: dropInfo(event)
     }),
     el('td', { className: 'num align-end' }, [
@@ -740,7 +736,7 @@ function narrowRow(row) {
     el('div', { className: 'item-stats num' }, [
       event.original
         ? el('span', { className: 'dnf', text: 'DNF', title: dropInfo(event) })
-        : event.rank != null && el('span', { text: `${ordinal(event.rank)} place` }),
+        : event.rank != null && el('span', { text: formatPlacement(event) }),
       el('span', { text: formatRecord(t) }),
       el('span', {
         className: 'visually-hidden',

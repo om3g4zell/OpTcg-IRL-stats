@@ -9,7 +9,7 @@ import {
   bestRecords,
   bestStores,
   shortName,
-  ordinal
+  formatPlacement
 } from '../lib/stats.js';
 
 export const CARD_WIDTH = 2400;
@@ -98,11 +98,7 @@ function cardModel({ playerName, year, events, label, combined }) {
         city: result.event.city,
         type: result.event.type,
         record: result.record,
-        rank: result.event.original
-          ? 'DNF'
-          : result.event.rank == null
-            ? ''
-            : ordinal(result.event.rank),
+        rank: formatPlacement(result.event),
         name: shortName(result.event.name, result.event.city)
       }))
   };
@@ -244,12 +240,15 @@ function drawCard(ctx, card, background) {
   if (!card.best.length) text('No games yet', 580, 380, 28, 560, muted);
   card.best.forEach((e, i) => {
     const y = 370 + i * 104;
-    box(579, y - 33, 110, 45, 23, '#383838');
-    text(e.rank || '—', 634, y - 1, 29, 100, ink, 700, 'center');
+    const rank = e.rank || '—';
+    const rankWidth = rank.includes('/') ? Math.min(196, 60 + rank.length * 13) : 110;
+    box(579, y - 33, rankWidth, 45, 23, '#383838');
+    text(rank, 579 + rankWidth / 2, y - 1, rank.length > 8 ? 24 : 29, rankWidth - 10, ink, 700, 'center');
     const type = e.tag || CARD_TYPE[e.type] || 'Event';
-    const width = Math.min(278, type.length * 14 + 42);
-    box(702, y - 33, width, 45, 23, '#292929');
-    text(type, 702 + width / 2, y - 2, 25, width - 16, ink, 600, 'center');
+    const x = 592 + rankWidth;
+    const width = Math.min(980 - x, type.length * 14 + 42);
+    box(x, y - 33, width, 45, 23, '#292929');
+    text(type, x + width / 2, y - 2, 25, width - 16, ink, 600, 'center');
     text(e.record, 1148, y, e.record.length > 7 ? 29 : 37, card.combined ? 240 : 156, ink, 700, 'right');
     text(e.name, 580, y + 44, 28, 568, muted, 500);
   });

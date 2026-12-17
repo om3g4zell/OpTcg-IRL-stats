@@ -376,3 +376,12 @@ test('Large side events stay local in the list, in cached results and after a de
   assert.equal(corrected.locals.length,5);
   assert.equal(tally(corrected.locals).games,15);
 });
+
+test('Placements use registrations and keep missing or dropped results distinct', async () => {
+  const {formatPlacement} = await import('../src/lib/stats.js');
+  const event = {rank:15, registered:230, capacity:256};
+  assert.equal(formatPlacement(event), '15 / 230');
+  assert.equal(formatPlacement({...event, registered:null}), '15th');
+  assert.equal(formatPlacement({...event, rank:null}), '—');
+  assert.equal(formatPlacement({...event, original:event}), 'DNF');
+});

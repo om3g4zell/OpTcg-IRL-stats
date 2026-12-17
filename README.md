@@ -86,6 +86,10 @@ Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and i
 
 ## Changelog
 
+### 1.10.2 — Tournament placement
+
+- Placements show your rank and the number of registered players together, for example **15 / 230**. The CSV keeps both values in separate columns.
+
 ### 1.10.1 — Side event classification
 
 - Side events stay in Locals even with 65 or more registrations. Treasure Cup side events remain under Majors → Treasure Cups regardless of size.

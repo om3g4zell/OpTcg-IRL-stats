@@ -1,7 +1,7 @@
 import { ext } from '../shared/extension.js';
 import { finishSummary } from '../shared/finishes.js';
 import { scopeSwitch } from '../shared/scope.js';
-import { tally, winRate, formatPct, formatRecord, ordinal, shortName } from '../lib/stats.js';
+import { tally, winRate, formatPct, formatRecord, formatPlacement, shortName } from '../lib/stats.js';
 import { selectPeriod, getResults, onResultsChange } from '../lib/drops.js';
 import { getSession, hasRecapData, SESSION_KEY } from '../lib/store.js';
 
@@ -226,8 +226,8 @@ function mountFailed() {
 function resultItem(event) {
   const meta = [
     formatDate(event.date),
-    event.registered != null ? event.registered + ' registered' : null,
-    event.original ? 'DNF' : event.rank ? ordinal(event.rank) : null,
+    event.original || event.rank ? formatPlacement(event) :
+      event.registered != null ? event.registered + ' registered' : null,
     formatRecord(tally([event]))
   ]
     .filter(Boolean)

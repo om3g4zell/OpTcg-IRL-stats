@@ -24,7 +24,7 @@ const server=createServer((req,res)=>{
           change(year,'2026');
           change(select,'majors');
           const description=()=>document.querySelector('canvas').getAttribute('aria-label');
-          if(!description().includes('2026 Recap') || !description().includes('1 event'))throw Error(description());
+          if(!description().includes('2 / 24') || !description().includes('2026 Recap') || !description().includes('1 event'))throw Error(description());
           change(year,'2025');
           if(select.value!=='locals'||!description().includes('2025 Recap'))throw Error(description());
           change(year,'all');
@@ -55,6 +55,7 @@ const server=createServer((req,res)=>{
         document.querySelector('#sync-now').click();
         document.querySelector('#full-sync').click();
         if(window.syncCalls.join(',')!=='sync,fullSync')throw Error('Incorrect sync actions');
+        if(document.querySelector('.c-rank').textContent!=='2 / 24' || !document.querySelector('#rows-narrow').textContent.includes('2 / 24'))throw Error('Missing placement');
         if(!document.querySelector('.registration-count').textContent.includes('24 registered · 32 places'))throw Error('Missing counts');
         const search=document.querySelector('#opponent-search');
         const findOpponent=value=>{search.value=value;search.dispatchEvent(new Event('input'))};

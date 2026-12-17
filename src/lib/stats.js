@@ -12,6 +12,12 @@ export const TYPE_LABEL = {
   local: 'Locals'
 };
 
+export function formatPlacement(event) {
+  if (event.original) return 'DNF';
+  if (event.rank == null) return '—';
+  return event.registered > 0 ? event.rank + ' / ' + event.registered : ordinal(event.rank);
+}
+
 export function registrationText(event) {
   const count = event.registered ?? '—';
   return count + ' registered' + (event.capacity ? ' · ' + event.capacity + ' places' : '');

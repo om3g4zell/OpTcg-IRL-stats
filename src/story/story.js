@@ -1,6 +1,6 @@
 import { animateRing } from '../shared/ring.js';
 import { getResults, onResultsChange, setScope } from '../lib/drops.js';
-import { bestStores, byStore, ordinal, tally, TYPE_LABEL, winRate, formatPct, formatRecord } from '../lib/stats.js';
+import { bestStores, byStore, formatPlacement, tally, TYPE_LABEL, winRate, formatPct, formatRecord } from '../lib/stats.js';
 import { season } from './model.js';
 import { drawMap } from './map.js';
 
@@ -72,7 +72,7 @@ function results(best) {
     const info = el('div', e.city || e.name);
     info.append(el('span', TYPE_LABEL[e.type] || e.type, 'tag ' + e.type));
     row.title = e.name + ' · ' + e.date;
-    row.append(el('strong', e.original ? 'DNF' : e.rank ? ordinal(e.rank) : '—'), info, el('b', record));
+    row.append(el('strong', formatPlacement(e)), info, el('b', record));
     wrap.append(row);
   }
   return wrap;
@@ -169,7 +169,7 @@ function chapters(events, scope) {
     const lead = best[0].event;
     pages.push({
       tag: 'Best results',
-      first: lead.rank ? ordinal(lead.rank) + ' place' : 'Your best',
+      first: lead.rank ? formatPlacement(lead) + (lead.registered > 0 ? '' : ' place') : 'Your best',
       second: lead.rank ? 'in ' + (lead.city || 'the standings') + '.' : 'records.',
       copy: lead.name + ' · ' + best[0].record,
       art: () => results(best)
