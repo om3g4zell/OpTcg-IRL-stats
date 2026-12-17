@@ -86,6 +86,11 @@ Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and i
 
 ## Changelog
 
+### 1.10.5 — Non unbeaten doesn't count in Top 8/16/64
+
+- Sides events don't count in top 8/16/64
+- Store championships don't count in top 8/16/64
+
 ### 1.10.3 — 64 registrations included
 
 - Eligible events with exactly 64 registrations now count as Majors. The threshold uses registrations, regardless of venue capacity.

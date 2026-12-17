@@ -34,17 +34,22 @@ function countRanks(events, groups) {
 
 // Locals are small, so they get their own tiers.
 export function finishCounts(events) {
-  if (events.length && events.every(isLocal))
-    return countRanks(events, [
-      { label: 'Wins', limit: 1, range: '1', count: 0 },
-      { label: 'Top 3', limit: 3, range: '2–3', count: 0 },
-      { label: 'Top 8', limit: 8, range: '4–8', count: 0 }
+    if (events.length && events.every(isLocal))
+        return countRanks(events, [
+            { label: 'Wins', limit: 1, range: '1', count: 0 },
+            { label: 'Top 3', limit: 3, range: '2–3', count: 0 },
+            { label: 'Top 8', limit: 8, range: '4–8', count: 0 }
+        ]);
+
+    const eligible = events.filter(
+        (e) => !(e.type === 'large_event' && (e.rounds?.length ?? 0) <= 4) && !(e.type === 'store_championship')
+    );
+
+    return countRanks(eligible, [
+        { label: 'Top 8', limit: 8, range: '1–8', count: 0 },
+        { label: 'Top 16', limit: 16, range: '9–16', count: 0 },
+        { label: 'Top 64', limit: 64, range: '17–64', count: 0 }
     ]);
-  return countRanks(events, [
-    { label: 'Top 8', limit: 8, range: '1–8', count: 0 },
-    { label: 'Top 16', limit: 16, range: '9–16', count: 0 },
-    { label: 'Top 64', limit: 64, range: '17–64', count: 0 }
-  ]);
 }
 
 export function tally(events) {
