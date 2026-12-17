@@ -1,7 +1,7 @@
 import { ext } from '../shared/extension.js';
 import { resolveVenue } from './venues.js';
 import { getRecap } from './store.js';
-import { isLocal } from './classify.js';
+import { classifyText, isLocal } from './classify.js';
 
 const PREFIX = 'drop:';
 const ABSENT = 'absent:';
@@ -52,7 +52,11 @@ export async function getResults(period = Number(new URLSearchParams(globalThis.
   const locals = [];
   const absent = [];
   recap.events.forEach((raw, i) => {
-    const event = resolveVenue(raw);
+    // Apply the 1.9.1 category changes to saved locals even when offline.
+    // The next incremental sync also saves the new type with the original rounds.
+    const type = isLocal(raw) ? classifyText('', raw.name) : null;
+    const updated = type === 'treasure_cup' || type === 'store_championship';
+    const event = resolveVenue(updated ? { ...raw, type } : raw);
     const group = drops[absentKeys[i]] === true ? absent : isLocal(event) ? locals : majors;
     group.push(applyDrop(event, drops[keys[i]]));
   });

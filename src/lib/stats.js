@@ -3,6 +3,7 @@ import { isLocal } from './classify.js';
 export const TYPE_LABEL = {
   regional: 'Regionals',
   treasure_cup: 'Treasure Cups',
+  store_championship: 'Store Championships',
   extra_grand_battle: 'Extra Grand Battles',
   championship_finals: 'Championship Finals',
   lcq: 'Last Chance Qualifiers',

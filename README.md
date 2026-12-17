@@ -21,7 +21,7 @@ Desktop Chrome 121 or newer
 2. Turn on **Developer mode** in the upper right.
 3. Click **Load unpacked** and select the **folder** containing `manifest.json`.
 
-Keep the folder in place. To update, replace its contents with the latest files and click **Reload** on the Recap tile. [Start your first sync →](#your-first-sync)
+To update, extract the ZIP and copy the contents into the **same folder** you already loaded. Keep the same Chrome profile and extension. Click **Reload** on the Recap tile and reopen My stats. Uninstalling the extension clears its local storage. [Start your first sync →](#your-first-sync)
 
 ### Install in Firefox
 
@@ -58,7 +58,7 @@ Recap covers all available years of English and French One Piece Card Game event
 
 | Majors | Locals | Excluded |
 | --- | --- | --- |
-| Regionals, Treasure Cups, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store championships, store-level cups and battles, pre-regionals, side events | Online events, card game fests and world finals |
+| Regionals, Treasure Cups (including Treasure Cup side events), Store Championships, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Weekly store tournaments, release events, store-level cups and battles, pre-regionals, other side events | Online events, card game fests and world finals |
 
 French One Piece titles identify the game ID for other entries within the same history.
 
@@ -85,6 +85,12 @@ Choose **Mark as dropped → Did not attend → Exclude event**. You can restore
 Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and included in your exported card. It stays on your device. Choose **Reset** or reload the editor to restore the original artwork.
 
 ## Changelog
+
+### 1.9.1 — Major event categories
+
+- Treasure Cup side events, including TREASURE CUP LILLE SIDE EVENT, now count under Treasure Cups. Other side events remain local.
+- Store Championships have their own category under Majors.
+- Previously saved results move to the correct category when you reopen Recap. The change preserves rounds, opponents, attendance and drop edits without a full sync.
 
 ### 1.9.0 — Incremental sync
 

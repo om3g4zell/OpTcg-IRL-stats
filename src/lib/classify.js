@@ -9,9 +9,8 @@ const EXTRA_GRAND_BATTLE = /\b(?:extra\s*(?:regulation\s*)?grand\s*battles?|EGB|
 
 const EXCLUDED = [
   /DO NOT USE/i,
-  /\bSide\s*Events?\b/i,
   /\bPre\s*Region/i,
-  /\bStore (?:Regional|Treasure|Championship|Extra (?:Regulation )?Grand Battle|EGB|ERGB)/i,
+  /\bStore (?:Regional|Treasure|Extra (?:Regulation )?Grand Battle|EGB|ERGB)/i,
   /\bfor Stores?\b/i,
   /Online/i
 ];
@@ -26,6 +25,10 @@ export function isLocal(event) {
 export function classifyText(seriesTitle, title) {
   const text = normalizedTitle(seriesTitle, title);
   if (EXCLUDED.some((pattern) => pattern.test(text))) return null;
+  if (/\bStore\s*Championships?\b/i.test(text)) return 'store_championship';
+  if (/\bSide\s*Events?\b/i.test(text)) {
+    return /\bTreasure\s*Cups?\b/i.test(text) ? 'treasure_cup' : null;
+  }
   if (/\b(?:LCQ|Last[\s-]+Chance[\s-]+Qualifiers?)\b/i.test(text)) return 'lcq';
   if (/\bFlame[\s‐‑–-]+Flame\s+Fruit\s+Coliseum\b/i.test(text)) return 'flame_flame';
   if (EXTRA_GRAND_BATTLE.test(text)) return 'extra_grand_battle';

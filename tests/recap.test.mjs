@@ -111,6 +111,9 @@ test('Classification depends on titles, including variants outside the venue cat
   for(const [title,expected] of [
     ['Régional – Lyon','regional'],['Regionals','regional'],['Treasure-Cup','treasure_cup'],
     ['Extra Regulation Grand–Battle','extra_grand_battle'],['EGB','extra_grand_battle'],
+    ['TREASURE CUP LILLE SIDE EVENT','treasure_cup'],['Treasure-Cup Lille Side-Event','treasure_cup'],
+    ['Store Championships','store_championship'],['[FR] STORE CHAMPIONSHIP 2025','store_championship'],
+    ['Store Treasure Cup Side Event','local'],['Online Store Championship',undefined],
     ['Pre-Regional','local'],['Store Treasure Cup','local'],['Store EGB','local'],
     ['Online Regional',undefined],['Side-Event','local']
   ]){
@@ -146,7 +149,7 @@ test('French One Piece releases count with English locals across game IDs', asyn
   assert.deepEqual(result.coverage.excluded.map(e=>e.reason),['Other or unknown game','Canceled','Excluded format']);
 });
 
-test('French titles, side events and previously identified Instant Events count as locals', async () => {
+test('French locals and previously identified Instant Events stay separate from Treasure Cups', async () => {
   const list = [
     ['2026-11-15','[FR] Combat des Héroïnes Vol.2 [EB-05]'],
     ['2026-08-15','[FR] Fêtes des Decks pour Débutants [ST-31]~[ST-36]'],
@@ -162,7 +165,7 @@ test('French titles, side events and previously identified Instant Events count 
   const previous = await sync(full, {}, [{...list[2],game_title_id:4}]);
   const result=await sync(full,{previous},list);
   assert.deepEqual(result.events.map(e=>e.id).sort((a,b)=>a-b),[1,2,3,4,5,6,7,8,9,12]);
-  assert.ok(result.events.every(e=>e.type==='local'));
+  assert.ok(result.events.every(e=>e.type===(e.id===4?'treasure_cup':'local')));
   assert.equal(result.coverage.excluded.length,3);
 });
 
@@ -264,4 +267,36 @@ test('Persistent incremental sync: nine pages, zero or one new history, full ref
   const forced=await runSync({...opts,previous:updated,refresh:true});
   assert.equal(calls.length,9+162);
   assert.equal(forced.coverage.cached,0);
+});
+
+test('1.9.0 locals move to Majors offline and sync without fetching saved rounds', async t => {
+  const list = ['TREASURE CUP LILLE SIDE EVENT', 'Store Championship', 'Side Event', 'Store Championships']
+    .map((title, i) => ({...events[0], id:i+1, title}));
+  const previous = await sync(full, {}, list);
+  previous.playerName = 'Sample';
+  for (const event of previous.events) event.type = 'local';
+  previous.events[0].opponents[0] = {id:'0000000012',name:'Player'};
+  const db = {recap:previous, scope:'majors', 'drop:["Sample",2025,1]':1, 'absent:["Sample",2025,4]':true};
+  const oldBrowser = globalThis.browser;
+  t.after(() => { globalThis.browser = oldBrowser; });
+  globalThis.browser = {storage:{local:{get:async()=>db}}};
+  const assertResults = async () => {
+    const data = await getResults(2025);
+    assert.deepEqual(data.majors.map(e=>e.type), ['treasure_cup','store_championship']);
+    assert.deepEqual(data.locals.map(e=>e.id), [3]);
+    assert.deepEqual(data.absent.map(e=>e.id), [4]);
+    assert.deepEqual(data.majors[0].rounds, ['W']);
+    assert.equal(data.majors[0].opponents[0].id,'0000000012');
+    assert.equal(tally([...data.majors,...data.locals]).games,7);
+  };
+  await assertResults();
+  const calls = [];
+  db.recap = await runSync({year:2026, previous, delayMs:0, fetchImpl:async url=>{
+    calls.push(new URL(url).pathname);
+    return {ok:true,json:async()=>({success:{events:list,total:list.length}})};
+  }});
+  assert.deepEqual(calls, ['/api/user/my/event']);
+  assert.equal(db.recap.events[0].type, 'treasure_cup');
+  assert.equal(db.recap.events[1].type, 'store_championship');
+  await assertResults();
 });

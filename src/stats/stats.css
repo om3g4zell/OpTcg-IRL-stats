@@ -920,6 +920,9 @@ th[aria-sort='ascending'] .sort-icon {
 [data-format='regional'] {
   --accent: #89baff;
 }
+[data-format='store_championship'] {
+  --accent: #6cd4eb;
+}
 [data-format='treasure_cup'] {
   --accent: #f2c276;
 }
